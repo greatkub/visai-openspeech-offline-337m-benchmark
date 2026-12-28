@@ -1,0 +1,16 @@
+{
+  "cleanup_utc": "2026-12-28T06:35:52.401718+00:00",
+  "task_processes": [
+    {
+      "pid": 1159239,
+      "role": "English VISAI task server",
+      "action": "SIGTERM"
+    },
+    {
+      "pid": 1208501,
+      "role": "English task GPU observer",
+      "action": "SIGTERM"
+    }
+  ],
+  "temporary_api_key_removed": true
+}

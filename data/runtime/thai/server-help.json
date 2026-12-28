@@ -1,0 +1,236 @@
+{
+  "server": {
+    "modes": [
+      "decoder",
+      "ctc"
+    ],
+    "default_mode": "decoder",
+    "precisions": {
+      "decoder": [
+        "fp32"
+      ],
+      "ctc": [
+        "fp32"
+      ]
+    },
+    "default_precision": "fp32",
+    "decodes": [
+      "greedy",
+      "beam"
+    ],
+    "default_decode": "greedy",
+    "lookaheads": [],
+    "default_lookahead": null,
+    "lookaheads_by_mode": {},
+    "default_lookahead_by_mode": {},
+    "langs": [
+      "th",
+      "en",
+      "zh"
+    ],
+    "defaults": {
+      "lang": "th",
+      "itn": false,
+      "pnc": false,
+      "timestamps": {
+        "decoder": "none",
+        "ctc": "none"
+      }
+    },
+    "timestamps_by_mode": {
+      "decoder": [
+        "none",
+        "segment",
+        "token"
+      ],
+      "ctc": [
+        "none",
+        "token"
+      ]
+    },
+    "decode": "greedy",
+    "live": false,
+    "live_modes": [],
+    "max_stream_seconds": null,
+    "max_body_mb": 1024.0,
+    "max_audio_seconds": 3600.0,
+    "max_streams": 4,
+    "live_idle_seconds": 30.0,
+    "live_first_audio_seconds": 60.0,
+    "live_session_seconds": 900.0,
+    "word_boost_modes": [],
+    "stats": true,
+    "align_modes": [],
+    "align_max_text_kb": 128.0
+  },
+  "endpoints": {
+    "POST /v1/transcribe": "audio file bytes in the body (WAV / FLAC / OGG / MP3; others need ffmpeg on the server), options as query parameters",
+    "GET /v1/check": "200 if the key is accepted (auth only)",
+    "GET /health": "server status (no auth)",
+    "GET /help": "this documentation (markdown; ?format=json for this form)",
+    "GET /demo": "browser demo page",
+    "GET /stream": "WebSocket: live streaming (CTC, or the streaming decoder preview; see docs)",
+    "GET /stats": "serving counters for tuning; numbers only (API key required)"
+  },
+  "query_params": {
+    "mode": {
+      "values": [
+        "decoder",
+        "ctc"
+      ],
+      "default": "decoder",
+      "modes": [
+        "decoder",
+        "ctc"
+      ],
+      "doc": "decoder (attention decoder, best accuracy), ctc (CTC head only, fastest), ctc-stream (the streaming encoder over the file, chunk by chunk, as a live stream would see it) or dec-stream (preview: the streaming decoder on that encoder, a live stream's decoder output)"
+    },
+    "decode": {
+      "values": [
+        "greedy",
+        "beam"
+      ],
+      "default": "greedy",
+      "modes": [
+        "decoder"
+      ],
+      "doc": "the decoder's search, as served: greedy (Normal mode) or beam (Performance mode: more accurate, slower)"
+    },
+    "precision": {
+      "values": [
+        "fp32"
+      ],
+      "default": "fp32",
+      "modes": [
+        "decoder",
+        "ctc"
+      ],
+      "doc": "numeric precision of the graphs; ctc-stream and dec-stream are fp32 only",
+      "values_by_mode": {
+        "decoder": [
+          "fp32"
+        ],
+        "ctc": [
+          "fp32"
+        ]
+      }
+    },
+    "lang": {
+      "values": [
+        "auto",
+        "th",
+        "en",
+        "zh"
+      ],
+      "default": "th",
+      "modes": [
+        "decoder",
+        "ctc"
+      ],
+      "doc": "language prompt for the decoder (auto: the model picks; case-insensitive); CTC modes ignore it"
+    },
+    "itn": {
+      "values": [
+        "true",
+        "false"
+      ],
+      "default": "false",
+      "modes": [
+        "decoder",
+        "dec-stream"
+      ],
+      "doc": "written form (numbers as digits, ...); false: spoken form"
+    },
+    "pnc": {
+      "values": [
+        "true",
+        "false"
+      ],
+      "default": "false",
+      "modes": [
+        "decoder",
+        "dec-stream"
+      ],
+      "doc": "punctuation and case"
+    },
+    "timestamps": {
+      "values": [
+        "none",
+        "segment",
+        "token"
+      ],
+      "default": "none",
+      "modes": [
+        "decoder",
+        "ctc"
+      ],
+      "doc": "segment (decoder only): the decoder writes <|tS|> text <|tE|> pairs, returned as timed_segments; token: per-token times from the CTC head (CTC modes: its own frames; decoder: forced alignment of the decoder's tokens, where the export supports it), returned as token_times. ctc-stream always returns token_times; dec-stream too (emit times only), so it takes none",
+      "values_by_mode": {
+        "decoder": [
+          "none",
+          "segment",
+          "token"
+        ],
+        "ctc": [
+          "none",
+          "token"
+        ]
+      },
+      "default_by_mode": {
+        "decoder": "none",
+        "ctc": "none"
+      }
+    },
+    "lookahead": {
+      "values": [],
+      "default": null,
+      "modes": [
+        "ctc-stream",
+        "dec-stream"
+      ],
+      "doc": "streaming look-ahead L in 80 ms encoder frames (chunk L + 1): more look-ahead, more accuracy, more latency"
+    },
+    "word_boost": {
+      "values": [],
+      "default": null,
+      "modes": [],
+      "doc": "a phrase to bias decoding toward (names, organisations, terms); repeat the parameter for several, or give one JSON list: [\"phrase\", {\"phrase\": \"...\", \"boost\": 1.5}]. Up to 500 phrases of up to 50 characters; per-phrase boost in (0, 2], default 1. Not in dec-stream"
+    },
+    "boost": {
+      "values": [],
+      "default": null,
+      "modes": [],
+      "doc": "with word_boost: overall boost strength in (0, 2], default 1 (higher: more recall, more false alarms)"
+    },
+    "ctc_beam": {
+      "values": [],
+      "default": null,
+      "modes": [],
+      "doc": "with word_boost in CTC modes: beam width 1-8 of the boosted CTC search (default 4; 1: greedy with boost re-selection, cheaper and weaker)"
+    }
+  },
+  "response_keys": {
+    "mode": "the mode that ran",
+    "precision": "the precision that ran",
+    "decode": "decoder mode: the search that ran (greedy | beam)",
+    "text": "the transcript",
+    "windows": "number of <= 30 s windows the file was cut into (ctc-stream, dec-stream: 1)",
+    "segments": "[{start, end, text}] per window, seconds (decoder: also capped = hit the token cap; dec-stream: one per decoder segment, with reason = end | endpoint | max_segment | eot | max_len | pos_cap)",
+    "audio_seconds": "input duration",
+    "seconds": "server wall time for the request",
+    "timed_segments": "timestamps=segment only: [{start, end, text, window}] from the decoder's timestamp tokens; flag = no_start | no_end | no_timestamps | out_of_order | past_window where they do not pair up (times null, never guessed)",
+    "token_times": "timestamps=token or ctc-stream: [{id, text, start, end, aligned}] per token (ctc-stream: also emit = when the stream had the token); dec-stream: emit only (start / end null, aligned false)",
+    "align_ok": "decoder + timestamps=token: false when a window's CTC alignment was infeasible (its times are null)",
+    "lookahead": "ctc-stream, dec-stream: the look-ahead used",
+    "guards": "dec-stream: counts over the decoder segments: eot_mid (<|eot|> before the end), wait_at_end (<wait> on a segment's last chunk), pos_cap (position table full), max_len (token cap), burst_max (most tokens out of one chunk)",
+    "error": "on failure: what went wrong; detail: the engine's message for an input it refused"
+  },
+  "auth": "Authorization: Bearer <key> on POST /v1/transcribe, GET /v1/check, GET /stats and the /stream start message",
+  "live_start": null,
+  "examples": [
+    "curl -s -H \"Authorization: Bearer $KEY\" --data-binary @audio.wav \"https://HOST/v1/transcribe\"",
+    "curl -s -H \"Authorization: Bearer $KEY\" --data-binary @audio.wav \"https://HOST/v1/transcribe?mode=decoder&lang=th&itn=true&pnc=true&timestamps=token\"",
+    "curl -s -H \"Authorization: Bearer $KEY\" --data-binary @audio.wav \"https://HOST/v1/transcribe?mode=decoder&decode=beam\"",
+    "curl -s -H \"Authorization: Bearer $KEY\" --data-binary @audio.wav \"https://HOST/v1/transcribe?mode=ctc&timestamps=token\""
+  ]
+}

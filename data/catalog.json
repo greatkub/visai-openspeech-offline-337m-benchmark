@@ -1,0 +1,216 @@
+{
+  "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+  "model_revision": "3305a4c99d3a6d33aa0a28a1faa88b3fd78959f5",
+  "paired100": {
+    "baselines": [
+      {
+        "label": "Typhoon เดิม",
+        "model": "typhoon-ai/typhoon-whisper-large-v3",
+        "raw": "data/baselines/typhoon-english-100/raw.json",
+        "wer": "data/baselines/typhoon-english-100/wer.json"
+      },
+      {
+        "label": "OpenThai 2.1 เดิม",
+        "model": "iapp/OpenThai2.1-ASR-Offline-20261212",
+        "raw": "data/baselines/openthai-english-100/raw.json",
+        "wer": "data/baselines/openthai-english-100/wer.json"
+      }
+    ],
+    "count": 100,
+    "key": "fleurs-en-us-100",
+    "label": "FLEURS อังกฤษ · paired 100",
+    "language": "en",
+    "manifest": "data/manifests/fleurs-en-us-100.json",
+    "no_additional_inference": true,
+    "runs": [
+      {
+        "mode": "flash",
+        "parent_raw": "data/runs/2026-12-28/english/raw/flash/fleurs-en-us.json",
+        "raw": "data/derived/english/paired-100/raw/flash/fleurs-en-us.json",
+        "wer": "data/derived/english/paired-100/wer/flash/fleurs-en-us.json"
+      },
+      {
+        "mode": "normal",
+        "parent_raw": "data/runs/2026-12-28/english/raw/normal/fleurs-en-us.json",
+        "raw": "data/derived/english/paired-100/raw/normal/fleurs-en-us.json",
+        "wer": "data/derived/english/paired-100/wer/normal/fleurs-en-us.json"
+      },
+      {
+        "mode": "performance",
+        "parent_raw": "data/runs/2026-12-28/english/raw/performance/fleurs-en-us.json",
+        "raw": "data/derived/english/paired-100/raw/performance/fleurs-en-us.json",
+        "wer": "data/derived/english/paired-100/wer/performance/fleurs-en-us.json"
+      }
+    ]
+  },
+  "runtime": {
+    "english": {
+      "loaded-engines.json": "data/runtime/english/loaded-engines.json",
+      "runtime-environment.json": "data/runtime/english/runtime-environment.json",
+      "runtime-requirements.lock.txt": "data/runtime/english/runtime-requirements.lock.txt",
+      "runtime-start.json": "data/runtime/english/runtime-start.json",
+      "server-health.json": "data/runtime/english/server-health.json",
+      "server-help.json": "data/runtime/english/server-help.json"
+    },
+    "thai": {
+      "loaded-engines.json": "data/runtime/thai/loaded-engines.json",
+      "runtime-environment.json": "data/runtime/thai/runtime-environment.json",
+      "runtime-requirements.lock.txt": "data/runtime/thai/runtime-requirements.lock.txt",
+      "runtime-start.json": "data/runtime/thai/runtime-start.json",
+      "server-health.json": "data/runtime/thai/server-health.json",
+      "server-help.json": "data/runtime/thai/server-help.json"
+    }
+  },
+  "schema_version": 1,
+  "selections": [
+    {
+      "baseline": {
+        "label": "Typhoon เดิม",
+        "model": "typhoon-ai/typhoon-whisper-large-v3",
+        "raw": "data/baselines/typhoon-thai/raw/fleurs-th.json",
+        "wer": "data/baselines/typhoon-thai/wer/fleurs-th.json"
+      },
+      "count": 1021,
+      "dataset": "google/fleurs",
+      "dataset_config": "th_th",
+      "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "key": "fleurs-th",
+      "label": "FLEURS ไทย",
+      "language": "th",
+      "manifest": "data/manifests/fleurs-th.json",
+      "runs": [
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/flash/fleurs-th.progress.jsonl",
+          "mode": "flash",
+          "raw": "data/runs/2026-12-28/thai/raw/flash/fleurs-th.json",
+          "wer": "data/derived/thai/wer/flash/fleurs-th.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/normal/fleurs-th.progress.jsonl",
+          "mode": "normal",
+          "raw": "data/runs/2026-12-28/thai/raw/normal/fleurs-th.json",
+          "wer": "data/derived/thai/wer/normal/fleurs-th.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/performance/fleurs-th.progress.jsonl",
+          "mode": "performance",
+          "raw": "data/runs/2026-12-28/thai/raw/performance/fleurs-th.json",
+          "wer": "data/derived/thai/wer/performance/fleurs-th.json"
+        }
+      ],
+      "upstream_rows": 1021
+    },
+    {
+      "baseline": {
+        "label": "Typhoon เดิม",
+        "model": "typhoon-ai/typhoon-whisper-large-v3",
+        "raw": "data/baselines/typhoon-thai/raw/tvspeech.json",
+        "wer": "data/baselines/typhoon-thai/wer/tvspeech.json"
+      },
+      "count": 570,
+      "dataset": "typhoon-ai/TVSpeech",
+      "dataset_config": null,
+      "dataset_revision": "b5cca17eb2933e96badabb96531545ed1f1bc318",
+      "key": "tvspeech",
+      "label": "TVSpeech",
+      "language": "th",
+      "manifest": "data/manifests/tvspeech.json",
+      "runs": [
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/flash/tvspeech.progress.jsonl",
+          "mode": "flash",
+          "raw": "data/runs/2026-12-28/thai/raw/flash/tvspeech.json",
+          "wer": "data/derived/thai/wer/flash/tvspeech.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/normal/tvspeech.progress.jsonl",
+          "mode": "normal",
+          "raw": "data/runs/2026-12-28/thai/raw/normal/tvspeech.json",
+          "wer": "data/derived/thai/wer/normal/tvspeech.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/performance/tvspeech.progress.jsonl",
+          "mode": "performance",
+          "raw": "data/runs/2026-12-28/thai/raw/performance/tvspeech.json",
+          "wer": "data/derived/thai/wer/performance/tvspeech.json"
+        }
+      ],
+      "upstream_rows": 570
+    },
+    {
+      "baseline": {
+        "label": "Typhoon เดิม",
+        "model": "typhoon-ai/typhoon-whisper-large-v3",
+        "raw": "data/baselines/typhoon-thai/raw/lotusdis-1000.json",
+        "wer": "data/baselines/typhoon-thai/wer/lotusdis-1000.json"
+      },
+      "count": 1000,
+      "dataset": "nectec/LOTUSDIS",
+      "dataset_config": null,
+      "dataset_revision": "45145d7ca2286498a31958b35628ab3c1969f808",
+      "key": "lotusdis-1000",
+      "label": "LOTUSDIS",
+      "language": "th",
+      "manifest": "data/manifests/lotusdis-1000.json",
+      "runs": [
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.progress.jsonl",
+          "mode": "flash",
+          "raw": "data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.json",
+          "wer": "data/derived/thai/wer/flash/lotusdis-1000.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.progress.jsonl",
+          "mode": "normal",
+          "raw": "data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.json",
+          "wer": "data/derived/thai/wer/normal/lotusdis-1000.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.progress.jsonl",
+          "mode": "performance",
+          "raw": "data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.json",
+          "wer": "data/derived/thai/wer/performance/lotusdis-1000.json"
+        }
+      ],
+      "upstream_rows": 27580
+    },
+    {
+      "baseline": {
+        "label": "Typhoon เดิม · full 647",
+        "model": "typhoon-ai/typhoon-whisper-large-v3",
+        "raw": "data/baselines/typhoon-english-full647/raw.json",
+        "wer": "data/baselines/typhoon-english-full647/wer.json"
+      },
+      "count": 647,
+      "dataset": "google/fleurs",
+      "dataset_config": "en_us",
+      "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "key": "fleurs-en-us-full",
+      "label": "FLEURS อังกฤษ · full 647",
+      "language": "en",
+      "manifest": "data/manifests/fleurs-en-us-full.json",
+      "runs": [
+        {
+          "journal": "data/runs/2026-12-28/english/raw/flash/fleurs-en-us.progress.jsonl",
+          "mode": "flash",
+          "raw": "data/runs/2026-12-28/english/raw/flash/fleurs-en-us.json",
+          "wer": "data/derived/english/wer/flash/fleurs-en-us.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/english/raw/normal/fleurs-en-us.progress.jsonl",
+          "mode": "normal",
+          "raw": "data/runs/2026-12-28/english/raw/normal/fleurs-en-us.json",
+          "wer": "data/derived/english/wer/normal/fleurs-en-us.json"
+        },
+        {
+          "journal": "data/runs/2026-12-28/english/raw/performance/fleurs-en-us.progress.jsonl",
+          "mode": "performance",
+          "raw": "data/runs/2026-12-28/english/raw/performance/fleurs-en-us.json",
+          "wer": "data/derived/english/wer/performance/fleurs-en-us.json"
+        }
+      ],
+      "upstream_rows": 647
+    }
+  ],
+  "server_commit": "0e972c61dd02bb498faddd049de19e304f999ffe"
+}

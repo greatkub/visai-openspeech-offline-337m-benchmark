@@ -1,0 +1,606 @@
+{
+  "copied_files": [
+    {
+      "kind": "manifest",
+      "path": "data/manifests/fleurs-th.json",
+      "sha256": "ec4fa886cb3bb81685af75e4ccca3e521dd2e66f2e3bc66798d5a436975122ce",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/manifests/fleurs-th.json"
+    },
+    {
+      "kind": "historical-raw",
+      "path": "data/baselines/typhoon-thai/raw/fleurs-th.json",
+      "sha256": "1d7c46a7400638d5c40dc46e05a3b085293f61e708cdb7cf1c542cc402348858",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/results/fleurs-th/typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "historical-wer",
+      "path": "data/baselines/typhoon-thai/wer/fleurs-th.json",
+      "sha256": "55149d104fd0e1517d1d93ccb751d6de075dc472450cd967255849eb5f55987b",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/derived/wer-typhoon-thai/fleurs-th-typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/flash/fleurs-th.json",
+      "sha256": "20d5922ccc8fd17a89246bb59dfd00534a62a0f15915e0a375d7c33fdd71b7f7",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/flash/fleurs-th.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/flash/fleurs-th.progress.jsonl",
+      "sha256": "92e36e009e262b77a50ca5a020758686493ba2157302dbd2c899f18bfe190db7",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/flash/fleurs-th.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/flash/fleurs-th.json",
+      "sha256": "99377b93a69c047dba7f8f0ab92a60ea26bfafadba0653dfa28c14d65d76047d",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/flash/fleurs-th.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/normal/fleurs-th.json",
+      "sha256": "bebb7809670a357768dc51a69c68747ff4296ef2f9846f395f7a13572dadc9fb",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/normal/fleurs-th.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/normal/fleurs-th.progress.jsonl",
+      "sha256": "a3b0e1ccf1b4049d03d9eb0d282c6252ac3b60dbe0c80576abe9d2b90c7e6b8d",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/normal/fleurs-th.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/normal/fleurs-th.json",
+      "sha256": "e99c6b1d471d659dfd6948ba827c68a71eacd55ebf1ad6394d089d02c42b5c8c",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/normal/fleurs-th.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/performance/fleurs-th.json",
+      "sha256": "285e0b7a8fe9584e1cb175791df2b4488c9c7e227a948d46f7a95f6ace56b1bb",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/performance/fleurs-th.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/performance/fleurs-th.progress.jsonl",
+      "sha256": "436d945b41cbe682b1dedf6ef33a6a658b4170d5fe3e2f607248fa7d2c70ca97",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/performance/fleurs-th.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/performance/fleurs-th.json",
+      "sha256": "23386b57f1c15324155c0d7dd0825961789b8530ae251d54b0f46453abf9b6f4",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/performance/fleurs-th.json"
+    },
+    {
+      "kind": "manifest",
+      "path": "data/manifests/tvspeech.json",
+      "sha256": "eb4650c3eaa04232e8027aa6dde558a972492a1cc15509046e7500732a3e453a",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/manifests/tvspeech.json"
+    },
+    {
+      "kind": "historical-raw",
+      "path": "data/baselines/typhoon-thai/raw/tvspeech.json",
+      "sha256": "ec2f636629640c8a9a9ad6e076e2817ad31a181ce22e1da3f83fcd0f3513c3ed",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/results/tvspeech/typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "historical-wer",
+      "path": "data/baselines/typhoon-thai/wer/tvspeech.json",
+      "sha256": "62b3a194504ecbf435b9881162eaba2e6affaff75d93bb519581b479b88ab46f",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/derived/wer-typhoon-thai/tvspeech-typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/flash/tvspeech.json",
+      "sha256": "99df7fd0e487441a438f0fd1aedfd0565d28c0fa3abe2b8696f00e600b93d027",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/flash/tvspeech.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/flash/tvspeech.progress.jsonl",
+      "sha256": "457ad6756190dc38fab79314b610865d087c895b851502b86d28546d012114a5",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/flash/tvspeech.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/flash/tvspeech.json",
+      "sha256": "be21c4137d376f9548109fe443506eaaf2261b4a21128a78f3b8572ce285af03",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/flash/tvspeech.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/normal/tvspeech.json",
+      "sha256": "cbf8f7d3858d5a2187fb47bbaff739a1f0bf644231f48dd52b75b3dc2c07e44a",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/normal/tvspeech.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/normal/tvspeech.progress.jsonl",
+      "sha256": "5b1d9a30500a5374ce8edb24134e791672a74ef927911bba4ff78b80f4348d35",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/normal/tvspeech.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/normal/tvspeech.json",
+      "sha256": "8b6b631b90acb9726b7f63dd72586643d19ee6429b6aa80c34dea1173ae6433d",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/normal/tvspeech.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/performance/tvspeech.json",
+      "sha256": "9e88213a8b7386b7c7ca2402842b8e5c07605031aa2fee87544b7ddca14a6c48",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/performance/tvspeech.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/performance/tvspeech.progress.jsonl",
+      "sha256": "88e3f3780e7c72d3e5eb952bacb2dbe547860e1f8a5ef5f26d6ea185b72ddd98",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/performance/tvspeech.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/performance/tvspeech.json",
+      "sha256": "c21337c1f4fb775d7608831b9ec63dd54305947da2c5d611f012f25217b21992",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/performance/tvspeech.json"
+    },
+    {
+      "kind": "manifest",
+      "path": "data/manifests/lotusdis-1000.json",
+      "sha256": "f44782ab06ec13105380d68f9c01afc58ecbbd66ef43f6fa279520009532ab2c",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/manifests/lotusdis-1000.json"
+    },
+    {
+      "kind": "historical-raw",
+      "path": "data/baselines/typhoon-thai/raw/lotusdis-1000.json",
+      "sha256": "e676036333f2f84117d52ebf77faf05be060c8a858d79c98b0859624ce022ab7",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/results/lotusdis-1000/typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "historical-wer",
+      "path": "data/baselines/typhoon-thai/wer/lotusdis-1000.json",
+      "sha256": "7dde19a9f17ffa2c99d0c8bc16bfe06b9e36229727d8250ba979e1c518d05df2",
+      "source_path": "typhoon-whisper-large-v3-thai-benchmark/data/derived/wer-typhoon-thai/lotusdis-1000-typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.json",
+      "sha256": "b2df3b8215b0edec32975280b59402a9e219f959600eee27e34e752baf2cb048",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/flash/lotusdis-1000.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.progress.jsonl",
+      "sha256": "ea35310db810765418af5471ea02ceea4326d6f6920c280dd4625c544f25ec1f",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/flash/lotusdis-1000.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/flash/lotusdis-1000.json",
+      "sha256": "f2b143c09770eca84c0903b827564804b0074acb5f49532b846a8bb0fa576dbe",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/flash/lotusdis-1000.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.json",
+      "sha256": "623d4ceaae8ddc58593245ed2b78e265fa06c918048e7b626e87d6f7c33c8fe7",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/normal/lotusdis-1000.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.progress.jsonl",
+      "sha256": "32e21ceb03d828a6335e170f86f2d8c98a03e79efd9e45df9c6f1df2b0217c2b",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/normal/lotusdis-1000.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/normal/lotusdis-1000.json",
+      "sha256": "25ad5f79383dafa642af2c806177bdca50d91060182610a7c1e1ab7fcf8c934f",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/normal/lotusdis-1000.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.json",
+      "sha256": "6d96eb222c9f2c39b9c0dd9b921071ce92b4bef7aa2b020729b3a0aa86a44c5b",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/performance/lotusdis-1000.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.progress.jsonl",
+      "sha256": "5859a1b5f6160188333d5cdaef6096d8c4fb84a7a11050fbecb65b28441d798f",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/raw/performance/lotusdis-1000.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/thai/wer/performance/lotusdis-1000.json",
+      "sha256": "0278764da32d28f1127075483548bce82c13e689619bc10627bb0d7f6c5a44da",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/wer/performance/lotusdis-1000.json"
+    },
+    {
+      "kind": "manifest",
+      "path": "data/manifests/fleurs-en-us-full.json",
+      "sha256": "73e2c33ea09009ff5ca7ca3dbcb55d37d1b6bc362f579ed190d217b32bd31e92",
+      "source_path": "benchmark/visai_benchmark/english/data/manifests/fleurs-en-us-full.json"
+    },
+    {
+      "kind": "historical-raw",
+      "path": "data/baselines/typhoon-english-full647/raw.json",
+      "sha256": "29e540140b7689ddb59fbc6f6a90730e51a25fff4f7389fa638dc905365b4e58",
+      "source_path": "benchmark/visai_benchmark/english/data/baselines/typhoon-whisper-large-v3-full647.json"
+    },
+    {
+      "kind": "historical-wer",
+      "path": "data/baselines/typhoon-english-full647/wer.json",
+      "sha256": "4064e77ff9ad36a4a2dc068f79f6a8ee899a7a9db72b0c23fe0bf2eb81d18abb",
+      "source_path": "benchmark/visai_benchmark/english/data/baselines/typhoon-whisper-large-v3-full647-wer.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/english/raw/flash/fleurs-en-us.json",
+      "sha256": "21da73782856e6665a4da792493db31f72c7ff99019ee484d9a0a0e5e6e391fd",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/raw/flash/fleurs-en-us.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/english/raw/flash/fleurs-en-us.progress.jsonl",
+      "sha256": "920085ad4664dd337dee08adc6f9a1386c21acb4821312c019c11c739eb81024",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/raw/flash/fleurs-en-us.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/english/wer/flash/fleurs-en-us.json",
+      "sha256": "84a5185c6e933583326463999f7cf6f74133d7af7659a1b9ebd86e4efc9c48cb",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/wer/flash/fleurs-en-us.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/english/raw/normal/fleurs-en-us.json",
+      "sha256": "d534b9971e634484e4e9205d86da5a1b827f5fdd8a04f9322e32e72a77e8d58e",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/raw/normal/fleurs-en-us.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/english/raw/normal/fleurs-en-us.progress.jsonl",
+      "sha256": "cb93d6f7570dd7924740e122959eba9bcede495002ded10d7b1961543bdc91e5",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/raw/normal/fleurs-en-us.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/english/wer/normal/fleurs-en-us.json",
+      "sha256": "bd0b507de8d00ebe79d6a38aeb86461013568754112e35fab3959a026d4c9525",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/wer/normal/fleurs-en-us.json"
+    },
+    {
+      "kind": "visai-raw",
+      "path": "data/runs/2026-12-28/english/raw/performance/fleurs-en-us.json",
+      "sha256": "ab2c49949be29db7c94565b44a36608d94ef917547201df4fb82e30c101f1f63",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/raw/performance/fleurs-en-us.json"
+    },
+    {
+      "kind": "visai-journal",
+      "path": "data/runs/2026-12-28/english/raw/performance/fleurs-en-us.progress.jsonl",
+      "sha256": "8a125928d97c83e57fd33df0258cf3d821ca39c1671b16a77457630587f89e02",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/raw/performance/fleurs-en-us.progress.jsonl"
+    },
+    {
+      "kind": "visai-wer",
+      "path": "data/derived/english/wer/performance/fleurs-en-us.json",
+      "sha256": "8a392361fef656a7b88a7560c0528ac52557a1b6d4a3f2c90103df9addd211c6",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/wer/performance/fleurs-en-us.json"
+    },
+    {
+      "kind": "paired-manifest",
+      "path": "data/manifests/fleurs-en-us-100.json",
+      "sha256": "c62ae868c6c3d4fb6d72b6ee482fd225dab22c5f4fdc4f25b4027a92655a6348",
+      "source_path": "openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark/data/manifests/fleurs-en-us.json"
+    },
+    {
+      "kind": "historical-paired-raw",
+      "path": "data/baselines/typhoon-english-100/raw.json",
+      "sha256": "41fa49b0c6ebe73cc86c7b6bb2f0802f4147660eb08ee10bc6a7e889a44dcadf",
+      "source_path": "openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark/data/runs/2026-12-24/fleurs-en-us/typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "historical-paired-wer",
+      "path": "data/baselines/typhoon-english-100/wer.json",
+      "sha256": "03fd8d72902322c0855821da8ef8545e6ec56e189509c5865d623a5b2f7c87e6",
+      "source_path": "openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark/data/derived/wer-typhoon-english/fleurs-en-typhoon-whisper-large-v3.json"
+    },
+    {
+      "kind": "historical-paired-raw",
+      "path": "data/baselines/openthai-english-100/raw.json",
+      "sha256": "eafb6be6eecd097e6b4fe11aa15bc9a137f5281538cd3541e951ce90413d7e90",
+      "source_path": "openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark/data/runs/2026-12-24/openthai-2.1/fleurs-en-us.json"
+    },
+    {
+      "kind": "historical-paired-wer",
+      "path": "data/baselines/openthai-english-100/wer.json",
+      "sha256": "a394bbf40ed65f0e0dc25528449270c764b1e97957b8979d2334b2fdfaf1e132",
+      "source_path": "openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark/data/derived/wer-openthai-english/fleurs-en-openthai-2.1-asr-offline.json"
+    },
+    {
+      "kind": "derived-paired-raw",
+      "path": "data/derived/english/paired-100/raw/flash/fleurs-en-us.json",
+      "sha256": "6d20dfbffe0baba6853b68c59406570defc9b315d01ed1224fbd75df9fc69dbf",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/paired-100/raw/flash/fleurs-en-us.json"
+    },
+    {
+      "kind": "derived-paired-wer",
+      "path": "data/derived/english/paired-100/wer/flash/fleurs-en-us.json",
+      "sha256": "4c322e3f69f74edc091c296d7c914ee0fed3667650ff6f55a1561ba0ceb98194",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/paired-100/wer/flash/fleurs-en-us.json"
+    },
+    {
+      "kind": "derived-paired-raw",
+      "path": "data/derived/english/paired-100/raw/normal/fleurs-en-us.json",
+      "sha256": "1abccd173a0677961914bc05b2a3902dfc3b4b750010096827eda219870b9642",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/paired-100/raw/normal/fleurs-en-us.json"
+    },
+    {
+      "kind": "derived-paired-wer",
+      "path": "data/derived/english/paired-100/wer/normal/fleurs-en-us.json",
+      "sha256": "0bd8f2fc9ee5867e0d6c9b8dd531c9f7d97870e56c7ccdc43364f07ca80636ee",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/paired-100/wer/normal/fleurs-en-us.json"
+    },
+    {
+      "kind": "derived-paired-raw",
+      "path": "data/derived/english/paired-100/raw/performance/fleurs-en-us.json",
+      "sha256": "613620a555b8a8bd58b49c76194e942e41dca5865b4140c24aef6410d4c4757d",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/paired-100/raw/performance/fleurs-en-us.json"
+    },
+    {
+      "kind": "derived-paired-wer",
+      "path": "data/derived/english/paired-100/wer/performance/fleurs-en-us.json",
+      "sha256": "eb968333d084a87a7befcefe9208b7e7ad00a2fe3ce33127f1e3c6fd55339bc8",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/paired-100/wer/performance/fleurs-en-us.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/thai/runtime-environment.json",
+      "sha256": "9b4616b5328361c25d0c962a35a61d965e9506f02bd7a1899726dc7f6c50f8e6",
+      "source_path": "benchmark/visai_benchmark/runtime-environment.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/thai/runtime-requirements.lock.txt",
+      "sha256": "ae3f21c821a6281f97a1dc5636e993a9fe20a6770fb8c141e5e6d0da2abe40a0",
+      "source_path": "benchmark/visai_benchmark/runtime-requirements.lock.txt"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/thai/loaded-engines.json",
+      "sha256": "3556b045766ef141a6143099a0dbc0ae4036b5e8d5c0bef778c1099f74eeb654",
+      "source_path": "benchmark/visai_benchmark/loaded-engines.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/thai/runtime-start.json",
+      "sha256": "1e45aa499d86b7e05dbdd25212421676b9959a6fb936eea17afc57760930625f",
+      "source_path": "benchmark/visai_benchmark/runtime-start.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/thai/server-health.json",
+      "sha256": "9642705856509496e2921784c2fe69bcbf7ba52ae978db9bea546bc671ffd705",
+      "source_path": "benchmark/visai_benchmark/server-health.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/thai/server-help.json",
+      "sha256": "dd60be2108a615cf883c70da65d62a8115096611eb05540398e5866f393d91e8",
+      "source_path": "benchmark/visai_benchmark/server-help.json"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/thai/controller.log",
+      "sha256": "11a6a067af8b054a41912f3f76579e171ee22e0af9a97184b0efe086c2c39fdb",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/controller.log"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/thai/scoring.log",
+      "sha256": "ff3072e09f3992f7905a0318b95381c6150521731f1d0670712fe061b9b3f1d7",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/scoring.log"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/thai/shared-host-gpu.csv",
+      "sha256": "c76f3c36e00f9a47175eea0e4a7fbdecb519f899c78b080f9de9e82371638758",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/shared-host-gpu.csv"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/thai/server.log",
+      "sha256": "67174e02f900ae533dbceecc75daa40b76d2c1c03889ff6f9cc02805b47fba38",
+      "source_path": "benchmark/visai_benchmark/server.log"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/thai/verification.json",
+      "sha256": "70f87d84c96a2998a0f49cfcc05f80091516d67239f8d4d36b944ef27587f57e",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/verification.json"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/thai/cleanup.json",
+      "sha256": "3d8f262954d690628557931f94326acf5f60a0d173549ec713feff8089513051",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/cleanup.json"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/thai/source-snapshot.json",
+      "sha256": "0e1cc35c08691489f12bd75af69830691b7476cd026c973c3f5bb0a50b0aedb9",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/source-snapshot.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/english/runtime-environment.json",
+      "sha256": "f66fb92904e6d8978e7cc1d19e5d3e21d0f3d3d77731bcb9a18fada058e22d26",
+      "source_path": "benchmark/visai_benchmark/english/runtime-environment.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/english/runtime-requirements.lock.txt",
+      "sha256": "ae3f21c821a6281f97a1dc5636e993a9fe20a6770fb8c141e5e6d0da2abe40a0",
+      "source_path": "benchmark/visai_benchmark/english/runtime-requirements.lock.txt"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/english/loaded-engines.json",
+      "sha256": "a7ed37c6d6be8f08e47b42872c1dd0c5cdf4bb3a52c5ec6822aca68dd3a85465",
+      "source_path": "benchmark/visai_benchmark/english/loaded-engines.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/english/runtime-start.json",
+      "sha256": "895faf5e615698c8c9a3924f3b22844aba98464aac4d8ca3e95ae8dfd0dca1ca",
+      "source_path": "benchmark/visai_benchmark/english/runtime-start.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/english/server-health.json",
+      "sha256": "9642705856509496e2921784c2fe69bcbf7ba52ae978db9bea546bc671ffd705",
+      "source_path": "benchmark/visai_benchmark/english/server-health.json"
+    },
+    {
+      "kind": "runtime-provenance",
+      "path": "data/runtime/english/server-help.json",
+      "sha256": "8dafd9bf4eab328ccce960cd69621232e36540aefe167f3001c0daee6e6f6d63",
+      "source_path": "benchmark/visai_benchmark/english/server-help.json"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/english/controller.log",
+      "sha256": "d463ac694ae17cbbf1d01e925d829fa1dbbb469195990a448b90ab16ba40e04d",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/controller.log"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/english/scoring.log",
+      "sha256": "fae71acca792ccdfaf1c8abbba5e558e4d6207e469f6b26c328962fa3b4c5e6b",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/scoring.log"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/english/shared-host-gpu.csv",
+      "sha256": "5c52bedc5543e58384440696ed2f6c4ef14c6819fba12d6154e5beb886759160",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/shared-host-gpu.csv"
+    },
+    {
+      "kind": "observed-log",
+      "path": "data/logs/english/server.log",
+      "sha256": "c2f1df601809d8e252da38a8933707837e47a5efcddb03942d3c142ece4636c3",
+      "source_path": "benchmark/visai_benchmark/english/server.log"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/english/verification.json",
+      "sha256": "502b50404354da4ab73c2f13aac4afe688e8522e4bfa41956eeed12abcfb2008",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/verification.json"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/english/cleanup.json",
+      "sha256": "dd7b844ceb773e31cfcc634bdd8374c7e677e39179c3b61f7661203053dc57a6",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/cleanup.json"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/english/source-snapshot.json",
+      "sha256": "95992a09e009e9bdc5e2142459b09932a3590c92168ed8755de63f9d5e97446f",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/source-snapshot.json"
+    },
+    {
+      "kind": "checkpoint-integrity-manifest",
+      "path": "data/runtime/model-files.json",
+      "sha256": "1620b4f772fd55f255b60d798b6a29f450fc1b84e01db8a093ffb006bf117f89",
+      "source_path": "benchmark/visai_benchmark/model_files.json"
+    },
+    {
+      "kind": "historical-verification-record",
+      "path": "data/provenance/thai/postprocessing-source-snapshot.json",
+      "sha256": "e52b994822813d37996bc60fb8a604f311f80f80c2bc87b39353472884e680ac",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/postprocessing-source-snapshot.json"
+    },
+    {
+      "kind": "original-derived-summary",
+      "path": "data/derived/thai/original-summary.json",
+      "sha256": "35168a5b64e3abbd038ea7aa35c1dfda0657c5af6c4e93b94d8f4d0653f544a7",
+      "source_path": "benchmark/visai_benchmark/runs/2026-12-28/derived/summary.json"
+    },
+    {
+      "kind": "original-derived-summary",
+      "path": "data/derived/english/original-summary.json",
+      "sha256": "ad2ef8511e57e3518dbce892d36d9c4a03a660d3aad86e12baa4f8f5bc3e434f",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/summary.json"
+    },
+    {
+      "kind": "original-independent-validation",
+      "path": "data/derived/english/original-independent-validation.json",
+      "sha256": "6499909ed4e3fa1e2843e047739b0efd924cc7a64b79db92d24fe355e075f02d",
+      "source_path": "benchmark/visai_benchmark/english/runs/2026-12-28/derived/independent-validation.json"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/thai/run_suite.py.txt",
+      "sha256": "d83491b647f6d6db678826e09c48cc00b3651bf88603d8c4bea1b4f2e3069656",
+      "source_path": "benchmark/visai_benchmark/run_suite.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/thai/score_results.py.txt",
+      "sha256": "65e16b6c6b3124098e3df5ec7b35269fc3b377005e4ff949fe8d45bef03435a9",
+      "source_path": "benchmark/visai_benchmark/score_results.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/thai/render_report.py.txt",
+      "sha256": "e8472f1c705f8d1be128ca439bdacdb98a8be5ce1fa9803ecc88cf67a024dc5c",
+      "source_path": "benchmark/visai_benchmark/render_report.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/thai/launch_runtime.py.txt",
+      "sha256": "6a8baf1b817353b7703d83b326377d1cbb90149ce786780d40d395eba81890fb",
+      "source_path": "benchmark/visai_benchmark/launch_runtime.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/thai/serve_with_metadata.py.txt",
+      "sha256": "fb92d3d056fa63e0da7a06344639eb86e9a417a8d1114d3924ebd9af3b01be42",
+      "source_path": "benchmark/visai_benchmark/serve_with_metadata.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/english/run_english.py.txt",
+      "sha256": "16304287b7c3c9363d9993b8572b9176bd39dc7bcb428e808f79faf05d3489e1",
+      "source_path": "benchmark/visai_benchmark/english/run_english.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/english/score_english.py.txt",
+      "sha256": "604f45ca562aa21facc5e51bce39fa01990c20a6ee7a2df7e9a46995bdf3931c",
+      "source_path": "benchmark/visai_benchmark/english/score_english.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/english/render_report.py.txt",
+      "sha256": "bf839a9727f22189d911fc307af9bb20487efef27c94dbc5b2ce8e88557fb632",
+      "source_path": "benchmark/visai_benchmark/english/render_report.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/english/launch_runtime.py.txt",
+      "sha256": "ecae445418005ea35f9ad9ee6c992332b97d07ec1e37c79b7941a1ba84cc90b1",
+      "source_path": "benchmark/visai_benchmark/english/launch_runtime.py"
+    },
+    {
+      "kind": "original-code-record-not-entrypoint",
+      "path": "data/provenance/original-code/english/serve_with_metadata.py.txt",
+      "sha256": "fb92d3d056fa63e0da7a06344639eb86e9a417a8d1114d3924ebd9af3b01be42",
+      "source_path": "benchmark/visai_benchmark/english/serve_with_metadata.py"
+    }
+  ],
+  "curation": "All listed files retain exact bytes from completed user-authorized benchmark archives. No new inference, changed predictions, or CER-to-WER scalar conversion occurred during publication. Original machine source_path fields are retained as historical metadata; catalog.json resolves current public paths.",
+  "schema_version": 1
+}

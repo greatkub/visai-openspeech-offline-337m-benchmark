@@ -1,0 +1,38 @@
+{
+  "ok": true,
+  "modes": [
+    "decoder",
+    "ctc"
+  ],
+  "default_mode": "decoder",
+  "decode": "greedy",
+  "precision": "fp32",
+  "precisions": [
+    "fp32"
+  ],
+  "device": "cuda",
+  "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+  "share_encoder": true,
+  "live": false,
+  "decodes": [
+    "greedy",
+    "beam"
+  ],
+  "engines": [
+    {
+      "mode": "decoder",
+      "precision": "fp32",
+      "decode": "greedy"
+    },
+    {
+      "mode": "decoder",
+      "precision": "fp32",
+      "decode": "beam"
+    },
+    {
+      "mode": "ctc",
+      "precision": "fp32",
+      "decode": "greedy"
+    }
+  ]
+}

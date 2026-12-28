@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Run VISAI's three offline modes on the preserved FLEURS English selections.
+
+This is a separate English experiment. The Thai runner, its manifests, and its
+results are neither changed nor overwritten. Shared helpers only read WAV
+headers, validate pinned inputs/responses, and manage durable journals.
+Default: the original 100 rows. --full-test: all 647 rows in their original
+fixed shuffled order, including those exact first 100 rows.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import replace
+import json
+import math
+from pathlib import Path
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import run_suite as common
+
+WORKSPACE = common.WORKSPACE
+ARCHIVE = WORKSPACE / 'openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark'
+MODEL = common.MODEL
+MODEL_REVISION = common.MODEL_REVISION
+SERVER_COMMIT = common.SERVER_COMMIT
+MODES = common.MODES
+SELECTION = common.Selection('fleurs-en-us', 'google/fleurs', 'en_us', 'google___fleurs',
+                             '70bb2e84b976b7e960aa89f1c648e09c59f894dd', 100, 647, 'transcription')
+FULL_MANIFEST_SHA256 = '73e2c33ea09009ff5ca7ca3dbcb55d37d1b6bc362f579ed190d217b32bd31e92'
+FULL_BASELINE_SHA256 = '29e540140b7689ddb59fbc6f6a90730e51a25fff4f7389fa638dc905365b4e58'
+
+
+def selection_for(full_test: bool):
+    return replace(SELECTION, count=647) if full_test else SELECTION
+
+
+def request_params(mode: str) -> dict[str, str]:
+    if mode not in MODES:
+        raise ValueError('Unknown deployment mode')
+    params = {'mode': 'ctc' if mode == 'flash' else 'decoder', 'precision': 'fp32', 'timestamps': 'none'}
+    if mode != 'flash':
+        params.update(decode='beam' if mode == 'performance' else 'greedy', lang='en', itn='false', pnc='false')
+    return params
+
+
+def transcribe(session, base: str, mode: str, payload: bytes, expected_duration: float,
+               timeout: float) -> tuple[str, float, dict]:
+    start = time.perf_counter()
+    response = session.post(base.rstrip('/') + '/v1/transcribe', params=request_params(mode), data=payload,
+                            headers={'Content-Type': 'application/octet-stream'}, timeout=timeout)
+    latency = time.perf_counter() - start
+    response.raise_for_status()
+    result = response.json()
+    common.validate_response(result, mode, expected_duration)
+    if not math.isfinite(latency) or latency <= 0:
+        raise ValueError('Invalid request wall time')
+    return result['text'], latency, result
+
+
+def preflight_dataset(selection, manifest: dict, baseline: dict, dataset) -> list[dict]:
+    if manifest.get('language') != 'en' or baseline.get('summary', {}).get('language') != 'en':
+        raise ValueError('English manifest and historical baseline must explicitly identify language=en')
+    if baseline.get('summary', {}).get('dataset_revision') != selection.revision:
+        raise ValueError('English baseline dataset revision must match the pinned English selection')
+    if selection.dataset != 'google/fleurs' or selection.config != 'en_us':
+        raise ValueError('This experiment requires the English en_us FLEURS configuration')
+    return common.preflight_dataset(selection, manifest, baseline, dataset)
+
+
+def validate_server(health: dict, help_info: dict, modes: list[str]) -> None:
+    common.validate_server(health, help_info, modes)
+    facts = help_info.get('server', help_info)
+    defaults = facts.get('defaults', {})
+    if 'en' not in facts.get('langs', []) or defaults.get('lang') != 'en':
+        raise ValueError('Use the separate server with English enabled and its default language=en')
+    if defaults.get('itn') is not False or defaults.get('pnc') is not False:
+        raise ValueError('English server defaults must disable ITN and punctuation')
+
+
+def make_identity(selection, mode: str, manifest_hash: str, baseline_hash: str,
+                  prepared: list[dict], scope: str, device: str) -> dict:
+    identity = common.make_identity(selection, mode, manifest_hash, baseline_hash, prepared, scope, 2, device)
+    identity.update(language='en', request_params=request_params(mode),
+                    experiment=('fleurs-english-full647-separate-from-thai' if selection.count == 647
+                                else 'fleurs-english-100-separate-from-thai'))
+    if selection.count == 647:
+        identity['selection_id'] = 'fleurs-en-us-full'
+    return identity
+
+
+def run_case(session, args, selection, mode, dataset, prepared, identity, server_info, status):
+    folder = args.output_dir / mode
+    output = folder / f'{selection.key}.json'
+    journal = folder / f'{selection.key}.progress.jsonl'
+    if output.exists() and not args.resume:
+        raise ValueError(f'Output exists: {output}; choose a new directory or --resume')
+    if journal.exists():
+        if not args.resume:
+            raise ValueError(f'Journal exists: {journal}; choose a new directory or --resume')
+        rows, warmups = common.load_journal(journal, identity, prepared, mode)
+    else:
+        if output.exists():
+            raise ValueError('Cannot resume a completed output without its journal')
+        common.journal_append(journal, {'kind': 'identity', 'identity': identity}, create=True)
+        rows, warmups = [], []
+    if output.exists():
+        saved = json.loads(output.read_text())
+        if (saved.get('meta', {}).get('run_identity') != identity or saved.get('samples') != rows
+                or len(rows) != len(prepared) or saved.get('summary', {}).get('language') != 'en'):
+            raise ValueError('Completed English output does not match its journal/selection')
+        status('skipped-complete', mode, len(rows), len(prepared))
+        return
+    try:
+        if len(rows) < len(prepared):
+            for item in prepared[:2]:
+                payload = common.audio_payload(dataset[item['dataset_index']])
+                if common.digest(payload) != item['audio_sha256']:
+                    raise ValueError('Input audio changed after preflight')
+                _, latency, result = transcribe(session, args.api_base, mode, payload,
+                                                item['duration_seconds'], args.timeout)
+                event = {'kind': 'warmup', 'time_utc': common.utc_now(), 'dataset_index': item['dataset_index'],
+                         'latency_seconds': latency, 'server_response': result}
+                common.journal_append(journal, event)
+                warmups.append(event)
+            for item in prepared[len(rows):]:
+                payload = common.audio_payload(dataset[item['dataset_index']])
+                if common.digest(payload) != item['audio_sha256']:
+                    raise ValueError('Input audio changed after preflight')
+                hypothesis, latency, result = transcribe(session, args.api_base, mode, payload,
+                                                        item['duration_seconds'], args.timeout)
+                row = {**item, 'hypothesis': hypothesis, 'latency_seconds': latency, 'server_response': result}
+                common.journal_append(journal, {'kind': 'sample', 'row': row})
+                rows.append(row)
+                status('running', mode, len(rows), len(prepared))
+                print(f'{mode}/{selection.key}: {len(rows)}/{len(prepared)}', flush=True)
+    except Exception as error:
+        common.journal_append(journal, {'kind': 'failure', 'time_utc': common.utc_now(),
+                                        'next_position': len(rows) + 1, 'error_type': type(error).__name__,
+                                        'message': str(error)[:1000]})
+        raise
+    scorer = common.load_scoring()
+    summary = {'dataset': selection.dataset, 'dataset_config': selection.config, 'dataset_split': 'test',
+               'dataset_revision': selection.revision, 'model': MODEL, 'seed': 20260816, 'language': 'en',
+               'requested_samples': len(prepared), 'successful_samples': len(rows), 'failed_samples': 0,
+               'normalization': scorer.NORMALIZATION, **scorer.score_rows(rows)}
+    meta = {'deployment_mode': mode, 'scope': identity['scope'], 'pilot': identity['scope'] == 'pilot',
+            'run_identity': identity, 'model_revision': MODEL_REVISION, 'server_commit': SERVER_COMMIT,
+            'server_source_commit': SERVER_COMMIT, 'word_boost': None, 'request_parameters': request_params(mode),
+            'completed_utc': common.utc_now(), 'server_preflight': server_info,
+            'warmup_requests': warmups, 'timing_scope': common.TIMING_SCOPE,
+            'audio_policy': 'Original cached WAV bytes unchanged; server resamples/downmixes to 16 kHz mono.',
+            'journal_sha256': common.digest(journal.read_bytes()), 'experiment': identity['experiment']}
+    common.atomic_json(output, {'summary': summary, 'meta': meta, 'samples': rows})
+    status('case-complete', mode, len(rows), len(prepared))
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--api-base', default='http://127.0.0.1:18075')
+    parser.add_argument('--api-key-file', type=Path, required=True)
+    parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--dataset-cache', type=Path, default=WORKSPACE / '.cache/huggingface')
+    parser.add_argument('--full-test', action='store_true',
+                        help='Use the preserved full 647-row English manifest and its historical Typhoon baseline')
+    parser.add_argument('--modes', nargs='+', choices=MODES, default=list(MODES))
+    parser.add_argument('--timeout', type=float, default=300)
+    parser.add_argument('--limit', type=int, help='Pilot only: first N fixed-manifest rows, stored under pilot-N/')
+    parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--preflight-only', action='store_true', help='Check all input references/audio without contacting a server')
+    args = parser.parse_args(argv)
+    if (not math.isfinite(args.timeout) or args.timeout <= 0 or len(set(args.modes)) != len(args.modes) or
+            (args.limit is not None and not 0 < args.limit < selection_for(args.full_test).count)):
+        parser.error('Require positive timeout, unique modes, and a pilot limit strictly within the selected manifest')
+    if args.limit is not None:
+        args.output_dir = args.output_dir / f'pilot-{args.limit}'
+    return args
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    selection = selection_for(args.full_test)
+    # All selected manifest rows are checked even for a pilot. No HTTP request occurs
+    # before references, exact ordering, durations and input audio hashes pass.
+    if args.full_test:
+        manifest_path = HERE / 'data/manifests/fleurs-en-us-full.json'
+        baseline_path = HERE / 'data/baselines/typhoon-whisper-large-v3-full647.json'
+    else:
+        manifest_path = ARCHIVE / 'data/manifests/fleurs-en-us.json'
+        baseline_path = ARCHIVE / 'data/runs/2026-12-24/fleurs-en-us/typhoon-whisper-large-v3.json'
+    manifest_bytes, baseline_bytes = manifest_path.read_bytes(), baseline_path.read_bytes()
+    if args.full_test and (common.digest(manifest_bytes) != FULL_MANIFEST_SHA256 or
+                           common.digest(baseline_bytes) != FULL_BASELINE_SHA256):
+        raise ValueError('Preserved full English manifest/baseline no longer matches its original bytes')
+    dataset, shard_paths = common.open_cached_dataset(selection, args.dataset_cache)
+    prepared = preflight_dataset(selection, json.loads(manifest_bytes), json.loads(baseline_bytes), dataset)
+    if args.full_test:
+        fixed_manifest = json.loads((ARCHIVE / 'data/manifests/fleurs-en-us.json').read_bytes())
+        fixed_baseline = json.loads((ARCHIVE / 'data/runs/2026-12-24/fleurs-en-us/typhoon-whisper-large-v3.json').read_bytes())
+        fixed = preflight_dataset(SELECTION, fixed_manifest, fixed_baseline, dataset)
+        if prepared[:100] != fixed:
+            raise ValueError('Full English manifest does not preserve the exact first 100 published inputs')
+    print(f'Preflight English: {len(prepared)} exact references/order/durations/audio hashes checked, '
+          f'{sum(row["duration_seconds"] for row in prepared):.2f} seconds audio.', flush=True)
+    if args.preflight_only:
+        print('Input fingerprint:', common.canonical_digest(prepared), flush=True)
+        return
+    if args.limit is not None:
+        prepared = prepared[:args.limit]
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    status_path = args.output_dir / 'execution-status.json'
+    if status_path.exists() and not args.resume:
+        raise ValueError('Output directory already has execution status; choose a new directory or --resume')
+    started = common.utc_now()
+
+    def status(stage, mode=None, completed=None, requested=None):
+        common.atomic_json(status_path, {'stage': stage, 'started_utc': started, 'updated_utc': common.utc_now(),
+                                        'model': MODEL, 'model_revision': MODEL_REVISION, 'language': 'en',
+                                        'scope': 'pilot' if args.limit else ('full-test647' if args.full_test else 'full-manifest'),
+                                        'selection': 'fleurs-en-us-full' if args.full_test else selection.key,
+                                        'manifest_samples': selection.count, 'modes': args.modes, 'current_mode': mode,
+                                        'completed_samples_in_case': completed, 'requested_samples_in_case': requested})
+    try:
+        status('preflight-server')
+        import requests
+        key = args.api_key_file.read_text().strip()
+        if not key or any(char.isspace() for char in key):
+            raise ValueError('API key file must contain one nonempty token')
+        session = requests.Session()
+        session.headers['Authorization'] = 'Bearer ' + key
+        del key
+        health_response = session.get(args.api_base.rstrip('/') + '/health', timeout=30)
+        health_response.raise_for_status()
+        help_response = session.get(args.api_base.rstrip('/') + '/help', params={'format': 'json'}, timeout=30)
+        help_response.raise_for_status()
+        health, help_info = health_response.json(), help_response.json()
+        validate_server(health, help_info, args.modes)
+        server_info = {'health': health, 'help': help_info, 'checked_utc': common.utc_now(),
+                       'cached_test_arrow_paths': shard_paths}
+        for mode in args.modes:
+            scope = 'pilot' if args.limit else ('full-test647' if args.full_test else 'full-manifest')
+            identity = make_identity(selection, mode, common.digest(manifest_bytes), common.digest(baseline_bytes),
+                                     prepared, scope, health['device'])
+            run_case(session, args, selection, mode, dataset, prepared, identity, server_info, status)
+        status('complete')
+    except Exception:
+        status('failed')
+        raise
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f'VISAI English benchmark stopped: {type(error).__name__}: {error}') from error

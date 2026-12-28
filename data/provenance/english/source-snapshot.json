@@ -1,0 +1,49 @@
+{
+  "scope": "English full test647 pre-launch source/runtime snapshot",
+  "files": [
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/launch_runtime.py",
+      "sha256": "ecae445418005ea35f9ad9ee6c992332b97d07ec1e37c79b7941a1ba84cc90b1"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/serve_with_metadata.py",
+      "sha256": "fb92d3d056fa63e0da7a06344639eb86e9a417a8d1114d3924ebd9af3b01be42"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/run_english.py",
+      "sha256": "16304287b7c3c9363d9993b8572b9176bd39dc7bcb428e808f79faf05d3489e1"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/test_run_english.py",
+      "sha256": "e257e84ba8e8695c4e6a9d884261b4cab46e3338a2449a9d5c3e4f2adf612624"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/runtime-start.json",
+      "sha256": "895faf5e615698c8c9a3924f3b22844aba98464aac4d8ca3e95ae8dfd0dca1ca"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/runtime-environment.json",
+      "sha256": "f66fb92904e6d8978e7cc1d19e5d3e21d0f3d3d77731bcb9a18fada058e22d26"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/runtime-requirements.lock.txt",
+      "sha256": "ae3f21c821a6281f97a1dc5636e993a9fe20a6770fb8c141e5e6d0da2abe40a0"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/loaded-engines.json",
+      "sha256": "a7ed37c6d6be8f08e47b42872c1dd0c5cdf4bb3a52c5ec6822aca68dd3a85465"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/server-health.json",
+      "sha256": "9642705856509496e2921784c2fe69bcbf7ba52ae978db9bea546bc671ffd705"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/english/server-help.json",
+      "sha256": "8dafd9bf4eab328ccce960cd69621232e36540aefe167f3001c0daee6e6f6d63"
+    },
+    {
+      "path": "/home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/run_suite.py",
+      "sha256": "d83491b647f6d6db678826e09c48cc00b3651bf88603d8c4bea1b4f2e3069656"
+    }
+  ]
+}

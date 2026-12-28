@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Run the unmodified official CLI and record its loaded engine settings."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from speech_server import cli
+
+
+ROOT = Path(__file__).resolve().parent
+original_build_engines = cli.build_engines
+
+
+def record_loaded_engines(*args, **kwargs):
+    engines = original_build_engines(*args, **kwargs)
+    rows = []
+    for (mode, precision), engine in engines.items():
+        sessions = {}
+        for name, value in vars(engine).items():
+            if callable(getattr(value, "get_providers", None)):
+                sessions[name] = {"providers": value.get_providers(),
+                                  "provider_options": value.get_provider_options()}
+        rows.append({"mode_key": mode, "precision": precision,
+                     **{name: getattr(engine, name, None) for name in (
+                         "mode", "decode_kind", "encoder_graph", "enc_shared", "enc_full",
+                         "profile", "providers", "want", "threads", "decode_threads",
+                         "gpu_mem_limit_mb", "batch_size", "max_batch_seconds", "decode_batch",
+                         "kv_budget_mb", "max_seconds", "min_seconds", "max_new_tokens", "len_alpha",
+                         "itn", "pnc", "lang", "timestamps", "word_boost", "arena_shrink_every")},
+                     "sessions": sessions})
+    cuda_libraries = sorted({line.split()[-1] for line in Path("/proc/self/maps").read_text().splitlines()
+                             if "/" in line and any(name in line for name in (
+                                 "libcublas", "libcudnn", "libcudart", "libnvrtc", "libcurand", "libcufft",
+                                 "libnvJitLink", "libonnxruntime"))})
+    output = {"pid": os.getpid(), "engines": rows, "mapped_cuda_onnx_libraries": cuda_libraries,
+              "metadata_capture": "Getters only, after official build_engines; no inference settings changed"}
+    (ROOT / "loaded-engines.json").write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n")
+    return engines
+
+
+cli.build_engines = record_loaded_engines
+cli.main()

@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""Benchmark the official VISAI offline server on the exact three Thai selections.
+
+No dataset download or audio conversion occurs here. Cached pinned Arrow shards
+are read with audio decoding disabled, and their original audio bytes are sent.
+Successful rows are durably journaled; failed or malformed attempts stop the run.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import importlib.util
+import io
+import json
+import math
+import os
+from pathlib import Path
+import struct
+import sys
+import time
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+WORKSPACE = HERE.parents[1]
+ARCHIVE = WORKSPACE / 'typhoon-whisper-large-v3-thai-benchmark'
+MODEL = 'VISAI-AI/visai-openspeech-offline-flash-preview'
+MODEL_REVISION = '3305a4c99d3a6d33aa0a28a1faa88b3fd78959f5'
+SERVER_COMMIT = '0e972c61dd02bb498faddd049de19e304f999ffe'
+MODES = ('flash', 'normal', 'performance')
+TIMING_SCOPE = ('Sequential HTTP request wall time after two warm-up requests per selection/mode; '
+                'includes upload, server audio decoding/resampling/windowing/inference and response; '
+                'excludes dataset loading, preflight hashing, model loading, warm-up and scoring. '
+                'Shared host; observational timing, not dedicated-hardware throughput.')
+
+
+@dataclass(frozen=True)
+class Selection:
+    key: str
+    dataset: str
+    config: str | None
+    cache_name: str
+    revision: str
+    count: int
+    upstream_count: int
+    reference_key: str
+
+
+SELECTIONS = (
+    Selection('fleurs-th', 'google/fleurs', 'th_th', 'google___fleurs',
+              '70bb2e84b976b7e960aa89f1c648e09c59f894dd', 1021, 1021, 'transcription'),
+    Selection('tvspeech', 'typhoon-ai/TVSpeech', None, 'typhoon-ai___tv_speech',
+              'b5cca17eb2933e96badabb96531545ed1f1bc318', 570, 570, 'sentence'),
+    Selection('lotusdis-1000', 'nectec/LOTUSDIS', None, 'nectec___lotusdis',
+              '45145d7ca2286498a31958b35628ab3c1969f808', 1000, 27580, 'sentence'),
+)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical_digest(value: Any) -> str:
+    return digest(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                             separators=(',', ':'), allow_nan=False).encode())
+
+
+def atomic_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f'.tmp-{os.getpid()}')
+    try:
+        with tmp.open('x', encoding='utf-8') as stream:
+            json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def load_scoring():
+    path = ARCHIVE / 'benchmark/scoring.py'
+    spec = importlib.util.spec_from_file_location('visai_original_cer_scoring', path)
+    if spec is None or spec.loader is None:
+        raise ValueError('Cannot load the archived CER scorer')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def audio_payload(item: dict) -> bytes:
+    audio = item.get('audio')
+    if not isinstance(audio, dict):
+        raise ValueError('Cached audio must be returned with decode=False')
+    payload = audio.get('bytes')
+    if payload is None:
+        if not audio.get('path'):
+            raise ValueError('Audio has neither bytes nor a local path')
+        payload = Path(audio['path']).read_bytes()
+    if not isinstance(payload, bytes) or not payload:
+        raise ValueError('Audio payload must be nonempty bytes')
+    return payload
+
+
+def wav_metadata(payload: bytes) -> dict:
+    """Read original RIFF WAV metadata, including FLEURS' IEEE-float WAVs.
+
+    Python's wave module does not support IEEE-float WAVs. This inspects headers
+    only; it never decodes, truncates, quantizes or changes the uploaded bytes.
+    """
+    if len(payload) < 12 or payload[:4] != b'RIFF' or payload[8:12] != b'WAVE':
+        raise ValueError('Expected a cached RIFF WAV audio payload')
+    riff_end = struct.unpack_from('<I', payload, 4)[0] + 8
+    if riff_end > len(payload):
+        raise ValueError('Truncated RIFF WAV')
+    stream = io.BytesIO(payload)
+    stream.seek(12)
+    fmt, data_size = None, None
+    while stream.tell() + 8 <= riff_end:
+        kind, size = struct.unpack('<4sI', stream.read(8))
+        start = stream.tell()
+        if start + size > riff_end:
+            raise ValueError('Truncated WAV chunk')
+        if kind == b'fmt ':
+            if fmt is not None or size < 16:
+                raise ValueError('Malformed WAV format chunk')
+            fmt = struct.unpack('<HHIIHH', stream.read(16))
+        elif kind == b'data':
+            if data_size is not None:
+                raise ValueError('Multiple WAV data chunks are not supported')
+            data_size = size
+        stream.seek(start + size + (size % 2))
+    if fmt is None or data_size is None:
+        raise ValueError('WAV needs format and data chunks')
+    encoding, channels, rate, byte_rate, block_align, bits = fmt
+    if encoding not in (1, 3, 65534) or min(channels, rate, byte_rate, block_align, bits) <= 0:
+        raise ValueError('Unsupported or invalid uncompressed WAV format')
+    if block_align * rate != byte_rate or data_size % block_align:
+        raise ValueError('Inconsistent WAV frame alignment')
+    frames = data_size // block_align
+    if frames <= 0:
+        raise ValueError('Audio must contain positive-duration frames')
+    return {'format_tag': encoding, 'sample_rate': rate, 'channels': channels,
+            'bits_per_sample': bits, 'frames': frames, 'duration_seconds': frames / rate}
+
+
+def open_cached_dataset(selection: Selection, cache: Path):
+    # Direct memory mapping avoids network requests, cache revision resolution,
+    # and runtime audio decoders. Ordering follows the canonical shard suffixes.
+    from datasets import Audio, Dataset, concatenate_datasets
+    directory = cache / 'datasets' / selection.cache_name / (selection.config or 'default') / '0.0.0' / selection.revision
+    paths = sorted(directory.glob('*-test*.arrow'))
+    if not paths:
+        raise ValueError(f'No pinned test Arrow shards in {directory}')
+    if any(not (path.name.endswith('-test.arrow') or '-test-' in path.name) for path in paths):
+        raise ValueError('Unexpected cached test shard name')
+    datasets = [Dataset.from_file(str(path)) for path in paths]
+    dataset = (datasets[0] if len(datasets) == 1 else concatenate_datasets(datasets))
+    dataset = dataset.cast_column('audio', Audio(decode=False))
+    if len(dataset) != selection.upstream_count:
+        raise ValueError(f'{selection.key}: pinned dataset row count differs')
+    return dataset, [str(path.resolve()) for path in paths]
+
+
+def preflight_dataset(selection: Selection, manifest: dict, baseline: dict, dataset) -> list[dict]:
+    expected = (selection.dataset, selection.config, 'test', selection.revision, selection.count, 20260816)
+    actual = tuple(manifest.get(key) for key in ('dataset', 'dataset_config', 'dataset_split',
+                                               'dataset_revision', 'sample_count', 'seed'))
+    if actual != expected:
+        raise ValueError(f'{selection.key}: manifest identity differs')
+    indices, hashes = manifest.get('indices'), manifest.get('reference_sha256')
+    if (not isinstance(indices, list) or not isinstance(hashes, list) or
+            len(indices) != selection.count or len(hashes) != selection.count or
+            any(type(index) is not int or not 0 <= index < len(dataset) for index in indices) or
+            len(set(indices)) != len(indices)):
+        raise ValueError('Manifest indices/hashes are malformed or incomplete')
+    old = baseline.get('samples')
+    old_summary = baseline.get('summary', {})
+    if (not isinstance(old, list) or len(old) != selection.count or
+            old_summary.get('model') != 'typhoon-ai/typhoon-whisper-large-v3' or
+            old_summary.get('successful_samples') != selection.count or old_summary.get('failed_samples') != 0 or
+            (old_summary.get('dataset'), old_summary.get('dataset_config'), old_summary.get('dataset_split'),
+             old_summary.get('seed')) != (selection.dataset, selection.config, 'test', 20260816)):
+        raise ValueError('Historical baseline selection is not complete or has a conflicting identity')
+    prepared = []
+    for position, (index, ref_hash, historical) in enumerate(zip(indices, hashes, old), start=1):
+        item = dataset[index]
+        reference = item[selection.reference_key]
+        if (not isinstance(reference, str) or digest(reference.encode()) != ref_hash or
+                historical.get('reference') != reference or historical.get('dataset_index') != index or
+                historical.get('position') != position or 'error' in historical):
+            raise ValueError(f'{selection.key}: reference/order differs at index {index}')
+        payload = audio_payload(item)
+        info = wav_metadata(payload)
+        duration = info['duration_seconds']
+        # Original FLEURS scoring uses num_samples/16000. Other cached WAVs are
+        # inspected in their original sample rate; the server resamples itself.
+        if selection.dataset == 'google/fleurs':
+            source_duration = item['num_samples'] / 16000
+        elif selection.dataset == 'nectec/LOTUSDIS':
+            source_duration = item['duration']
+        else:
+            source_duration = duration
+        if (not math.isclose(duration, source_duration, rel_tol=0, abs_tol=0.0001) or
+                not math.isclose(source_duration, historical.get('duration_seconds', -1), rel_tol=0, abs_tol=0.0001)):
+            raise ValueError(f'{selection.key}: duration differs at index {index}')
+        row = {'position': position, 'dataset_index': index, 'reference': reference,
+               'duration_seconds': source_duration, 'audio_sha256': digest(payload), 'audio_metadata': info}
+        for key in ('mic', 'speaker_id'):
+            if key in item:
+                if historical.get(key) != item[key]:
+                    raise ValueError(f'{selection.key}: {key} differs at index {index}')
+                row[key] = item[key]
+        prepared.append(row)
+    return prepared
+
+
+def request_params(mode: str) -> dict[str, str]:
+    if mode not in MODES:
+        raise ValueError('Unknown deployment mode')
+    out = {'mode': 'ctc' if mode == 'flash' else 'decoder', 'precision': 'fp32', 'timestamps': 'none'}
+    if mode != 'flash':
+        out.update(decode='beam' if mode == 'performance' else 'greedy', lang='th', itn='false', pnc='false')
+    return out
+
+
+def validate_response(result: dict, mode: str, expected_duration: float) -> None:
+    params = request_params(mode)
+    if (not isinstance(result, dict) or 'error' in result or not isinstance(result.get('text'), str) or
+            result.get('mode') != params['mode'] or result.get('precision') != 'fp32' or
+            (mode != 'flash' and result.get('decode') != params['decode'])):
+        raise ValueError('Server response text/mode/precision/decode differs from the requested setup')
+    duration = result.get('audio_seconds')
+    if (type(duration) not in (int, float) or not math.isfinite(duration) or
+            not math.isclose(duration, expected_duration, rel_tol=0, abs_tol=0.002)):
+        raise ValueError('Server-reported audio duration differs; refusing possible truncation')
+    if type(result.get('windows')) is not int or result['windows'] < 1 or not isinstance(result.get('segments'), list):
+        raise ValueError('Server response lacks its window/segment metadata')
+
+
+def transcribe(session, base: str, mode: str, payload: bytes, expected_duration: float,
+               timeout: float) -> tuple[str, float, dict]:
+    params = request_params(mode)
+    start = time.perf_counter()
+    response = session.post(base.rstrip('/') + '/v1/transcribe', params=params, data=payload,
+                            headers={'Content-Type': 'application/octet-stream'}, timeout=timeout)
+    latency = time.perf_counter() - start
+    response.raise_for_status()
+    result = response.json()
+    validate_response(result, mode, expected_duration)
+    if not math.isfinite(latency) or latency <= 0:
+        raise ValueError('Invalid request wall time')
+    return result['text'], latency, result
+
+
+def validate_server(health: dict, help_info: dict, modes: list[str]) -> None:
+    facts = help_info.get('server', help_info)
+    # The live /help?format=json wraps facts under "server" in this server.
+    if not isinstance(facts, dict) or not health.get('ok'):
+        raise ValueError('Server is not healthy')
+    if health.get('model') != MODEL:
+        raise ValueError('Server health must identify the exact VISAI model ID')
+    if health.get('device') not in ('cuda', 'cpu'):
+        raise ValueError('Server health has no recognized actual device')
+    if facts.get('word_boost_modes') != []:
+        raise ValueError('Server must disable word boosting before this benchmark')
+    for mode in modes:
+        params = request_params(mode)
+        if not any(engine.get('mode') == params['mode'] and engine.get('precision') == 'fp32' and
+                   (mode == 'flash' or engine.get('decode') == params['decode'])
+                   for engine in health.get('engines', [])):
+            raise ValueError(f'Server has not loaded the required {mode} FP32 engine')
+
+
+def journal_append(path: Path, event: dict, *, create: bool = False) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    flags = os.O_WRONLY | os.O_APPEND | (os.O_CREAT | os.O_EXCL if create else 0)
+    descriptor = os.open(path, flags, 0o600)
+    try:
+        blob = json.dumps(event, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode() + b'\n'
+        if os.write(descriptor, blob) != len(blob):
+            raise OSError('Incomplete journal write')
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def validate_row(row: dict, prepared: dict, mode: str) -> None:
+    for key, expected in prepared.items():
+        if row.get(key) != expected:
+            raise ValueError(f'Journal input differs in {key}')
+    if (not isinstance(row.get('hypothesis'), str) or 'error' in row or
+            type(row.get('latency_seconds')) not in (int, float) or
+            not math.isfinite(row['latency_seconds']) or row['latency_seconds'] <= 0):
+        raise ValueError('Journal contains a failed or malformed sample')
+    result = row.get('server_response', {})
+    validate_response(result, mode, prepared['duration_seconds'])
+    if result['text'] != row['hypothesis']:
+        raise ValueError('Journal server response text differs')
+
+
+def load_journal(path: Path, identity: dict, prepared: list[dict], mode: str) -> tuple[list[dict], list[dict]]:
+    content = path.read_bytes()
+    if not content.endswith(b'\n'):
+        raise ValueError('Truncated journal; refusing to discard any partial attempt')
+    events = [json.loads(line) for line in content.splitlines()]
+    if not events or events[0] != {'kind': 'identity', 'identity': identity}:
+        raise ValueError('Journal run identity does not match this invocation')
+    rows, warmups = [], []
+    for event in events[1:]:
+        if event.get('kind') == 'sample':
+            if len(rows) >= len(prepared):
+                raise ValueError('Journal has more samples than its selection')
+            validate_row(event['row'], prepared[len(rows)], mode)
+            rows.append(event['row'])
+        elif event.get('kind') == 'warmup':
+            warmups.append(event)
+        elif event.get('kind') == 'failure':
+            raise ValueError('A failed attempt is saved in this journal; choose a new output directory for a clean run')
+        else:
+            raise ValueError('Unknown journal event; refusing to ignore it')
+    return rows, warmups
+
+
+def make_identity(selection: Selection, mode: str, manifest_hash: str, baseline_hash: str,
+                  prepared: list[dict], scope: str, warmup: int, device: str) -> dict:
+    return {'schema_version': 1, 'model': MODEL, 'model_revision': MODEL_REVISION,
+            'server_source_commit': SERVER_COMMIT, 'deployment_mode': mode,
+            'dataset': selection.dataset, 'dataset_config': selection.config, 'dataset_split': 'test',
+            'dataset_revision': selection.revision, 'selection_id': selection.key, 'seed': 20260816,
+            'scope': scope, 'selected_samples': len(prepared), 'full_manifest_samples': selection.count,
+            'manifest_sha256': manifest_hash, 'historical_baseline_sha256': baseline_hash,
+            'inputs_sha256': canonical_digest(prepared), 'request_params': request_params(mode),
+            'word_boost': None, 'beam': 4 if mode == 'performance' else None,
+            'warmup_requests_per_invocation': warmup, 'server_device': device,
+            'timing_scope': TIMING_SCOPE}
+
+
+def run_case(session, args, selection, mode, dataset, prepared, identity, server_info, status):
+    folder = args.output_dir / mode
+    output = folder / f'{selection.key}.json'
+    journal = folder / f'{selection.key}.progress.jsonl'
+    if output.exists() and not args.resume:
+        raise ValueError(f'Output exists: {output}; choose a new directory or --resume')
+    if journal.exists():
+        if not args.resume:
+            raise ValueError(f'Journal exists: {journal}; choose a new directory or --resume')
+        rows, warmups = load_journal(journal, identity, prepared, mode)
+    else:
+        if output.exists():
+            raise ValueError('Cannot resume a completed output without its journal')
+        journal_append(journal, {'kind': 'identity', 'identity': identity}, create=True)
+        rows, warmups = [], []
+    if output.exists():
+        saved = json.loads(output.read_text())
+        if saved.get('meta', {}).get('run_identity') != identity or saved.get('samples') != rows or len(rows) != len(prepared):
+            raise ValueError('Completed output does not match its journal/selection')
+        status('skipped-complete', selection.key, mode, len(rows), len(prepared))
+        return
+    try:
+        if len(rows) < len(prepared):
+            for item in prepared[:args.warmup]:
+                payload = audio_payload(dataset[item['dataset_index']])
+                if digest(payload) != item['audio_sha256']:
+                    raise ValueError('Input audio changed after preflight')
+                _, latency, result = transcribe(session, args.api_base, mode, payload,
+                                                item['duration_seconds'], args.timeout)
+                event = {'kind': 'warmup', 'time_utc': utc_now(), 'dataset_index': item['dataset_index'],
+                         'latency_seconds': latency, 'server_response': result}
+                journal_append(journal, event)
+                warmups.append(event)
+            for item in prepared[len(rows):]:
+                payload = audio_payload(dataset[item['dataset_index']])
+                if digest(payload) != item['audio_sha256']:
+                    raise ValueError('Input audio changed after preflight')
+                hypothesis, latency, result = transcribe(session, args.api_base, mode, payload,
+                                                        item['duration_seconds'], args.timeout)
+                row = {**item, 'hypothesis': hypothesis, 'latency_seconds': latency, 'server_response': result}
+                journal_append(journal, {'kind': 'sample', 'row': row})
+                rows.append(row)
+                status('running', selection.key, mode, len(rows), len(prepared))
+                print(f'{mode}/{selection.key}: {len(rows)}/{len(prepared)}', flush=True)
+    except Exception as error:
+        journal_append(journal, {'kind': 'failure', 'time_utc': utc_now(),
+                                 'next_position': len(rows) + 1, 'error_type': type(error).__name__,
+                                 'message': str(error)[:1000]})
+        raise
+    scorer = load_scoring()
+    summary = {'dataset': selection.dataset, 'dataset_config': selection.config, 'dataset_split': 'test',
+               'dataset_revision': selection.revision, 'model': MODEL, 'seed': 20260816, 'language': 'th',
+               'requested_samples': len(prepared), 'successful_samples': len(rows), 'failed_samples': 0,
+               'normalization': scorer.NORMALIZATION, **scorer.score_rows(rows)}
+    if selection.key == 'lotusdis-1000':
+        summary['evaluation'] = 'Utterance-level ASR; speaker_id is retained for analysis, not supplied to the model.'
+    meta = {'deployment_mode': mode, 'scope': identity['scope'], 'run_identity': identity,
+            'pilot': identity['scope'] == 'pilot', 'request_parameters': request_params(mode),
+            'model_revision': MODEL_REVISION, 'server_source_commit': SERVER_COMMIT,
+            'server_commit': SERVER_COMMIT, 'word_boost': None,
+            'completed_utc': utc_now(), 'server_preflight': server_info,
+            'warmup_requests': warmups, 'timing_scope': TIMING_SCOPE,
+            'audio_policy': 'Original cached WAV bytes unchanged; server resamples/downmixes to 16 kHz mono.',
+            'journal_sha256': digest(journal.read_bytes())}
+    atomic_json(output, {'summary': summary, 'meta': meta, 'samples': rows})
+    status('case-complete', selection.key, mode, len(rows), len(prepared))
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--api-base', default='http://127.0.0.1:18074')
+    parser.add_argument('--api-key-file', type=Path, required=True)
+    parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--dataset-cache', type=Path, default=WORKSPACE / '.cache/huggingface')
+    parser.add_argument('--selection', nargs='+', choices=[s.key for s in SELECTIONS], default=[s.key for s in SELECTIONS])
+    parser.add_argument('--modes', nargs='+', choices=MODES, default=list(MODES))
+    parser.add_argument('--warmup', type=int, default=2)
+    parser.add_argument('--timeout', type=float, default=300)
+    parser.add_argument('--limit', type=int, help='Pilot only: first N fixed-manifest rows, stored under pilot-N/')
+    parser.add_argument('--resume', action='store_true', help='Resume an exact successful journal prefix; never skip failures')
+    args = parser.parse_args(argv)
+    if (args.warmup != 2 or not math.isfinite(args.timeout) or args.timeout <= 0 or
+            (args.limit is not None and args.limit <= 0) or
+            len(set(args.selection)) != len(args.selection) or len(set(args.modes)) != len(args.modes)):
+        parser.error('Require exactly two warm-ups, positive timeout/pilot limit and unique selections/modes')
+    if args.limit is not None:
+        args.output_dir = args.output_dir / f'pilot-{args.limit}'
+    return args
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    status_path = args.output_dir / 'execution-status.json'
+    if status_path.exists() and not args.resume:
+        raise ValueError('Output directory has an existing execution status; choose a new directory or --resume')
+    started = utc_now()
+
+    def status(stage, selection=None, mode=None, completed=None, requested=None):
+        atomic_json(status_path, {'stage': stage, 'started_utc': started, 'updated_utc': utc_now(),
+                                 'model': MODEL, 'model_revision': MODEL_REVISION,
+                                 'scope': 'pilot' if args.limit else 'full-manifest',
+                                 'selections': args.selection, 'modes': args.modes,
+                                 'current_selection': selection, 'current_mode': mode,
+                                 'completed_samples_in_case': completed, 'requested_samples_in_case': requested})
+    try:
+        status('preflight-inputs')
+        # Every requested full manifest is checked before any warm-up HTTP call,
+        # including pilot invocations. Pilot selection cannot hide a bad later row.
+        prepared_cases = []
+        for selection in SELECTIONS:
+            if selection.key not in args.selection:
+                continue
+            manifest_path = ARCHIVE / f'data/manifests/{selection.key}.json'
+            baseline_path = ARCHIVE / f'data/results/{selection.key}/typhoon-whisper-large-v3.json'
+            manifest_bytes, baseline_bytes = manifest_path.read_bytes(), baseline_path.read_bytes()
+            dataset, shard_paths = open_cached_dataset(selection, args.dataset_cache)
+            prepared = preflight_dataset(selection, json.loads(manifest_bytes), json.loads(baseline_bytes), dataset)
+            if args.limit:
+                if args.limit >= selection.count:
+                    raise ValueError('--limit must select fewer rows than every requested full manifest')
+                prepared = prepared[:args.limit]
+            prepared_cases.append((selection, dataset, prepared, digest(manifest_bytes), digest(baseline_bytes), shard_paths))
+            print(f'Preflight {selection.key}: {selection.count} references/audio checked; requested {len(prepared)}', flush=True)
+        import requests
+        key = args.api_key_file.read_text().strip()
+        if not key or any(char.isspace() for char in key):
+            raise ValueError('API key file must contain one nonempty token')
+        session = requests.Session()
+        session.headers['Authorization'] = 'Bearer ' + key
+        del key
+        health_response = session.get(args.api_base.rstrip('/') + '/health', timeout=30)
+        health_response.raise_for_status()
+        help_response = session.get(args.api_base.rstrip('/') + '/help', params={'format': 'json'}, timeout=30)
+        help_response.raise_for_status()
+        health, help_info = health_response.json(), help_response.json()
+        validate_server(health, help_info, args.modes)
+        server_info = {'health': health, 'help': help_info, 'checked_utc': utc_now()}
+        for selection, dataset, prepared, manifest_hash, baseline_hash, shard_paths in prepared_cases:
+            for mode in args.modes:
+                identity = make_identity(selection, mode, manifest_hash, baseline_hash, prepared,
+                                         'pilot' if args.limit else 'full-manifest', args.warmup, health['device'])
+                run_case(session, args, selection, mode, dataset, prepared, identity,
+                         {**server_info, 'cached_test_arrow_paths': shard_paths}, status)
+        status('complete')
+    except Exception as error:
+        status('failed')
+        raise
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f'VISAI benchmark stopped: {type(error).__name__}: {error}') from error

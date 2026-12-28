@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Start a fresh English benchmark server using the already verified VISAI assets."""
+from datetime import datetime, timezone
+import hashlib
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import platform
+import secrets
+import socket
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+ASSETS = ROOT.parent
+MODEL = 'VISAI-AI/visai-openspeech-offline-flash-preview'
+REVISION = '3305a4c99d3a6d33aa0a28a1faa88b3fd78959f5'
+COMMIT = '0e972c61dd02bb498faddd049de19e304f999ffe'
+PORT = 18075
+
+
+def main():
+    source = ASSETS / 'inference-server'
+    commit = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
+    if commit != COMMIT or subprocess.check_output(['git', '-C', str(source), 'status', '--porcelain'], text=True).strip():
+        raise SystemExit('Expected the clean pinned official server source')
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', PORT))
+    if (ROOT / 'runtime-start.json').exists() or (ROOT / 'server.log').exists():
+        raise SystemExit('English runtime artifacts already exist; refusing overwrite')
+    key = ROOT / '.runtime-api-key'
+    descriptor = os.open(key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, 'w') as stream:
+        stream.write(secrets.token_urlsafe(32) + '\n')
+    overrides = {'PYTHONPATH': str(source), 'OMP_NUM_THREADS': '8', 'MKL_NUM_THREADS': '8',
+                 'HF_HUB_OFFLINE': '1', 'HF_HUB_DISABLE_IMPLICIT_TOKEN': '1'}
+    env = os.environ.copy()
+    env.update(overrides)
+    command = [str(ASSETS / '.venv-runtime/bin/python'), str(ROOT / 'serve_with_metadata.py'), 'serve',
+               '--model', str(ASSETS / 'model'), '--host', '127.0.0.1', '--port', str(PORT),
+               '--api-key-file', str(key), '--model-name', MODEL,
+               '--device', 'cuda', '--provider', 'CUDA', '--precision', 'fp32',
+               '--modes', 'decoder,ctc', '--decodes', 'greedy,beam', '--beam', '4',
+               '--threads', '8', '--decode-threads', '8', '--lang', 'en', '--langs', 'th,en,zh',
+               '--no-word-boost', '--timestamps', 'none', '--gpu-mem-limit-mb', '16000', '--stats']
+    packages = {entry.metadata['Name']: entry.version for entry in importlib.metadata.distributions()}
+    import onnxruntime
+    environment = {'captured_at_utc': datetime.now(timezone.utc).isoformat(), 'python': sys.version,
+                   'architecture': platform.machine(), 'platform': platform.platform(),
+                   'packages': packages, 'available_providers': onnxruntime.get_available_providers(),
+                   'model': MODEL, 'model_revision': REVISION, 'server_commit': commit,
+                   'model_integrity_manifest': '../model_files.json',
+                   'model_integrity_manifest_sha256': hashlib.sha256((ASSETS / 'model_files.json').read_bytes()).hexdigest(),
+                   'server_source_clean': True, 'language_default': 'en',
+                   'timing_conditions': 'Shared GB10 host, sequential requests; existing services untouched',
+                   'precision': 'Unchanged fp32 ONNX graphs, provider-default TF32 enabled',
+                   'gpu_observation': subprocess.check_output(['nvidia-smi', '--query-gpu=name,compute_cap,driver_version,utilization.gpu', '--format=csv,noheader'], text=True).strip()}
+    (ROOT / 'runtime-environment.json').write_text(json.dumps(environment, indent=2) + '\n')
+    (ROOT / 'runtime-requirements.lock.txt').write_text(subprocess.check_output([sys.executable, '-m', 'pip', 'freeze'], text=True))
+    with (ROOT / 'server.log').open('xb') as log:
+        process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    state = {'started_utc': datetime.now(timezone.utc).isoformat(), 'pid': process.pid,
+             'model': MODEL, 'model_revision': REVISION, 'server_commit': commit,
+             'base_url': f'http://127.0.0.1:{PORT}', 'language_default': 'en',
+             'auth_key_file': key.name, 'command': command, 'environment_overrides': overrides,
+             'itn': False, 'pnc': False, 'word_boost': False, 'timestamps': 'none', 'shared_encoder': True}
+    (ROOT / 'runtime-start.json').write_text(json.dumps(state, indent=2) + '\n')
+    print(f'Started English-only task server PID {process.pid} on loopback port {PORT}.')
+
+
+if __name__ == '__main__':
+    main()

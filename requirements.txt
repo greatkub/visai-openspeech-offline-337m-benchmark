@@ -1,0 +1,5 @@
+# Needed only to download datasets and call an existing transcription endpoint.
+# Offline CER uses the standard library; Thai WER and its validation use the
+# separate requirements-wer.txt and requirements-validation.txt files.
+datasets>=4.0,<5
+requests>=2.32,<3

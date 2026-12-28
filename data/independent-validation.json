@@ -1,0 +1,245 @@
+{
+  "files": [
+    {
+      "errors": 4425,
+      "kind": "historical",
+      "language": "th",
+      "model": "typhoon-ai/typhoon-whisper-large-v3",
+      "raw": "data/baselines/typhoon-thai/raw/fleurs-th.json",
+      "reference_words": 26624,
+      "rows": 1021,
+      "status": "passed",
+      "wer": 0.16620342548076922
+    },
+    {
+      "errors": 4917,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/flash/fleurs-th.json",
+      "reference_words": 26624,
+      "rows": 1021,
+      "status": "passed",
+      "wer": 0.18468299278846154
+    },
+    {
+      "errors": 4259,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/normal/fleurs-th.json",
+      "reference_words": 26624,
+      "rows": 1021,
+      "status": "passed",
+      "wer": 0.15996844951923078
+    },
+    {
+      "errors": 4171,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/performance/fleurs-th.json",
+      "reference_words": 26624,
+      "rows": 1021,
+      "status": "passed",
+      "wer": 0.15666316105769232
+    },
+    {
+      "errors": 3988,
+      "kind": "historical",
+      "language": "th",
+      "model": "typhoon-ai/typhoon-whisper-large-v3",
+      "raw": "data/baselines/typhoon-thai/raw/tvspeech.json",
+      "reference_words": 36563,
+      "rows": 570,
+      "status": "passed",
+      "wer": 0.10907201269042474
+    },
+    {
+      "errors": 3994,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/flash/tvspeech.json",
+      "reference_words": 36563,
+      "rows": 570,
+      "status": "passed",
+      "wer": 0.10923611301042037
+    },
+    {
+      "errors": 3294,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/normal/tvspeech.json",
+      "reference_words": 36563,
+      "rows": 570,
+      "status": "passed",
+      "wer": 0.09009107567759757
+    },
+    {
+      "errors": 3210,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/performance/tvspeech.json",
+      "reference_words": 36563,
+      "rows": 570,
+      "status": "passed",
+      "wer": 0.08779367119765884
+    },
+    {
+      "errors": 3921,
+      "kind": "historical",
+      "language": "th",
+      "model": "typhoon-ai/typhoon-whisper-large-v3",
+      "raw": "data/baselines/typhoon-thai/raw/lotusdis-1000.json",
+      "reference_words": 6564,
+      "rows": 1000,
+      "status": "passed",
+      "wer": 0.5973491773308958
+    },
+    {
+      "errors": 2500,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.json",
+      "reference_words": 6564,
+      "rows": 1000,
+      "status": "passed",
+      "wer": 0.3808653260207191
+    },
+    {
+      "errors": 2369,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.json",
+      "reference_words": 6564,
+      "rows": 1000,
+      "status": "passed",
+      "wer": 0.3609079829372334
+    },
+    {
+      "errors": 2330,
+      "kind": "new-visai",
+      "language": "th",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.json",
+      "reference_words": 6564,
+      "rows": 1000,
+      "status": "passed",
+      "wer": 0.3549664838513102
+    },
+    {
+      "errors": 13007,
+      "kind": "historical",
+      "language": "en",
+      "model": "typhoon-ai/typhoon-whisper-large-v3",
+      "raw": "data/baselines/typhoon-english-full647/raw.json",
+      "reference_words": 14573,
+      "rows": 647,
+      "status": "passed",
+      "wer": 0.8925410004803404
+    },
+    {
+      "errors": 1749,
+      "kind": "new-visai",
+      "language": "en",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/english/raw/flash/fleurs-en-us.json",
+      "reference_words": 14573,
+      "rows": 647,
+      "status": "passed",
+      "wer": 0.12001646881218692
+    },
+    {
+      "errors": 1693,
+      "kind": "new-visai",
+      "language": "en",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/english/raw/normal/fleurs-en-us.json",
+      "reference_words": 14573,
+      "rows": 647,
+      "status": "passed",
+      "wer": 0.11617374596857202
+    },
+    {
+      "errors": 1452,
+      "kind": "new-visai",
+      "language": "en",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/runs/2026-12-28/english/raw/performance/fleurs-en-us.json",
+      "reference_words": 14573,
+      "rows": 647,
+      "status": "passed",
+      "wer": 0.09963631373087216
+    },
+    {
+      "errors": 2104,
+      "kind": "historical-paired",
+      "language": "en",
+      "model": "typhoon-ai/typhoon-whisper-large-v3",
+      "raw": "data/baselines/typhoon-english-100/raw.json",
+      "reference_words": 2225,
+      "rows": 100,
+      "status": "passed",
+      "wer": 0.9456179775280898
+    },
+    {
+      "errors": 224,
+      "kind": "historical-paired",
+      "language": "en",
+      "model": "iapp/OpenThai2.1-ASR-Offline-20261212",
+      "raw": "data/baselines/openthai-english-100/raw.json",
+      "reference_words": 2225,
+      "rows": 100,
+      "status": "passed",
+      "wer": 0.10067415730337079
+    },
+    {
+      "errors": 274,
+      "kind": "derived-paired",
+      "language": "en",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/derived/english/paired-100/raw/flash/fleurs-en-us.json",
+      "reference_words": 2225,
+      "rows": 100,
+      "status": "passed",
+      "wer": 0.12314606741573034
+    },
+    {
+      "errors": 222,
+      "kind": "derived-paired",
+      "language": "en",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/derived/english/paired-100/raw/normal/fleurs-en-us.json",
+      "reference_words": 2225,
+      "rows": 100,
+      "status": "passed",
+      "wer": 0.0997752808988764
+    },
+    {
+      "errors": 224,
+      "kind": "derived-paired",
+      "language": "en",
+      "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+      "raw": "data/derived/english/paired-100/raw/performance/fleurs-en-us.json",
+      "reference_words": 2225,
+      "rows": 100,
+      "status": "passed",
+      "wer": 0.10067415730337079
+    }
+  ],
+  "libraries": {
+    "jiwer": "4.0.0",
+    "rapidfuzz": "4.0.1"
+  },
+  "schema_version": 1,
+  "scope": "Independent word edit distance after archived tokenization, not linguistic equivalence or a CER-scalar conversion.",
+  "status": "passed",
+  "validated_derived_paired_rows": 300,
+  "validated_historical_rows_including_paired_overlap": 3438,
+  "validated_new_visai_rows": 9714
+}

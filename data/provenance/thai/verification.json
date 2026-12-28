@@ -1,0 +1,28 @@
+{
+  "completed_utc": "2026-12-28T06:20:00.910984+00:00",
+  "full_runs": 9,
+  "predictions": 7773,
+  "http_failed_samples": 0,
+  "independent_jiwer_validation": "passed",
+  "libraries": {
+    "pythainlp": "5.3.5",
+    "jiwer": "4.0.0",
+    "rapidfuzz": "4.0.1"
+  },
+  "runner_unit_tests": {
+    "status": "passed",
+    "tests": 7,
+    "command": ".venv-benchmark/bin/python -m unittest discover -s benchmark/visai_benchmark -p test_run_suite.py -v"
+  },
+  "unchanged_critical_runtime_files": 11,
+  "audio_bytes_equal_across_modes": {
+    "fleurs-th": true,
+    "tvspeech": true,
+    "lotusdis-1000": true
+  },
+  "local_markdown_links_checked": 31,
+  "generated_report_check": "passed",
+  "temporary_api_key_removed": true,
+  "baseline_worktree_clean": true,
+  "independent_numerical_audit": "passed: raw counts, journals, reference/audio hashes, all WER component sums and subgroup aggregations"
+}

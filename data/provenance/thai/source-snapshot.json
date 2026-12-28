@@ -1,0 +1,60 @@
+{
+  "files": [
+    {
+      "path": "run_suite.py",
+      "sha256": "d83491b647f6d6db678826e09c48cc00b3651bf88603d8c4bea1b4f2e3069656"
+    },
+    {
+      "path": "score_results.py",
+      "sha256": "42ecdffde727c00eca5a44efd0de9f37bc79335ac81a27a8854d627809e75d80"
+    },
+    {
+      "path": "render_report.py",
+      "sha256": "30b2681b7dc3a9a74e2c0639f035f28eeb98e0945bffbe6bf4e3c77341cac87a"
+    },
+    {
+      "path": "test_run_suite.py",
+      "sha256": "f6d02a094a4c64961f90a53b0199efd135a029616d443fbc768a2fec4500560f"
+    },
+    {
+      "path": "launch_runtime.py",
+      "sha256": "6a8baf1b817353b7703d83b326377d1cbb90149ce786780d40d395eba81890fb"
+    },
+    {
+      "path": "serve_with_metadata.py",
+      "sha256": "fb92d3d056fa63e0da7a06344639eb86e9a417a8d1114d3924ebd9af3b01be42"
+    },
+    {
+      "path": "runtime-environment.json",
+      "sha256": "9b4616b5328361c25d0c962a35a61d965e9506f02bd7a1899726dc7f6c50f8e6"
+    },
+    {
+      "path": "runtime-requirements.lock.txt",
+      "sha256": "ae3f21c821a6281f97a1dc5636e993a9fe20a6770fb8c141e5e6d0da2abe40a0"
+    },
+    {
+      "path": "loaded-engines.json",
+      "sha256": "3556b045766ef141a6143099a0dbc0ae4036b5e8d5c0bef778c1099f74eeb654"
+    },
+    {
+      "path": "server-health.json",
+      "sha256": "9642705856509496e2921784c2fe69bcbf7ba52ae978db9bea546bc671ffd705"
+    },
+    {
+      "path": "server-help.json",
+      "sha256": "dd60be2108a615cf883c70da65d62a8115096611eb05540398e5866f393d91e8"
+    },
+    {
+      "path": "runtime-start.json",
+      "sha256": "1e45aa499d86b7e05dbdd25212421676b9959a6fb936eea17afc57760930625f"
+    },
+    {
+      "path": "model_files.json",
+      "sha256": "1620b4f772fd55f255b60d798b6a29f450fc1b84e01db8a093ffb006bf117f89"
+    }
+  ],
+  "baseline_repository_commit": "3bad9c4972e11d3f553282cf833b7a26d781d92a",
+  "upstream_server_commit": "0e972c61dd02bb498faddd049de19e304f999ffe",
+  "upstream_server_worktree_clean": true,
+  "scope": "Pre-launch source/runtime snapshot; API credential and model weights excluded"
+}

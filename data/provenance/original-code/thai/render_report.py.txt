@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Render a Thai report from the complete, independently checked VISAI results."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+TASK = Path(__file__).resolve().parent
+WORKSPACE = TASK.parents[1]
+BASELINE = WORKSPACE / 'typhoon-whisper-large-v3-thai-benchmark'
+CASES = [('FLEURS ไทย', 'fleurs-th'), ('TVSpeech', 'tvspeech'), ('LOTUSDIS', 'lotusdis-1000')]
+MODES = [('Flash · CTC', 'flash'), ('Normal · greedy', 'normal'), ('Performance · beam 4', 'performance')]
+
+
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def table(headers, rows):
+    return '\n'.join(['| ' + ' | '.join(headers) + ' |', '|' + '---|' * len(headers)] +
+                     ['| ' + ' | '.join(map(str, row)) + ' |' for row in rows])
+
+
+def relative_link(path, parent):
+    import os
+    return Path(os.path.relpath(path, parent)).as_posix()
+
+
+def render(derived_dir, output):
+    summary = read(derived_dir / 'summary.json')
+    if summary.get('independent_jiwer_validation') != 'passed' or summary['predictions'] != 7773:
+        raise ValueError('Report requires the complete independently checked nine-run suite')
+    lookup = {(row['selection'], row['deployment_mode']): row for row in summary['results']}
+    if len(lookup) != 9:
+        raise ValueError('Expected exactly nine distinct mode/selection combinations')
+    main = table(['ชุด', 'คลิปต่อโหมด', 'Typhoon เดิม WER ↓', *[f'VISAI {label} WER ↓' for label, _ in MODES]],
+                 [(label, f"{lookup[key, 'flash']['samples']:,}", f"{lookup[key, 'flash']['typhoon_wer']*100:.3f}%",
+                   *[f"{lookup[key, mode]['wer']*100:.3f}%" for _, mode in MODES]) for label, key in CASES])
+    text = ['# VISAI OpenSpeech 337M: benchmark ภาษาไทยด้วย metric เดิม', '', main, '',
+            '**3 ชุดภาษาไทย · 2,591 คลิปต่อโหมด · 3 โหมด · 9 ผลการรัน · 7,773 คำทำนายใหม่** ไม่รวม warm-up ใช้ reference และ manifest เดิมเทียบกับ Typhoon ส่วนผล Typhoon เป็นผลเก่าที่นำมาอ้างอิง ไม่ได้รันใหม่ในรอบนี้', '',
+            'WER คำนวณจากคำอ้างอิงและคำทำนายจริง ไม่ได้แปลงจากเปอร์เซ็นต์ CER ที่ผู้พัฒนาเผยแพร่ ตรวจ edit distance รายคลิปและ WER รวมด้วย JiWER 4.0.0 แล้ว', '',
+            '## โมเดลและวิธีรัน', '',
+            f'- Checkpoint: `{summary["model"]}` revision `{summary["model_revision"]}`',
+            f'- [Inference server ทางการ](https://github.com/visai-ai/visai-openspeech-inference-server) commit `{summary["server_commit"]}`',
+            '- Flash ใช้ CTC greedy; Normal ใช้ attention greedy; Performance ใช้ attention beam 4',
+            '- ส่งเสียงแต่ละคลิปเต็มไฟล์ Decoder ใช้ `lang=th`, `itn=false`, `pnc=false`; CTC ไม่มี language prompt ทุกโหมดใช้ `timestamps=none` และไม่ใช้ word boost หรือ reference ช่วยการถอดเสียง',
+            '- เก็บ SHA-256 ของ input audio ทุกคลิป ทั้งสามโหมดได้รับไฟล์เสียง bytes เดียวกัน เสียงทั้งหมดเป็น mono 16 kHz อยู่แล้ว Server จัดการหน้าต่างเสียงยาวตามโค้ดทางการ',
+            '- โมเดลเป็น ONNX fp32; CUDA provider ใช้ค่า `use_tf32=1` ตาม default จึงไม่ได้อ้างว่าเป็นการคำนวณ IEEE FP32 อย่างเคร่งครัดทุก operation',
+            '- Runtime บน ARM64 ใช้ ONNX Runtime GPU 1.32.0 / CUDA 13 แทน ORT 1.21.1 ของ requirements ตัวอย่างต้นทาง เนื่องจากรุ่นนั้นไม่มี GPU wheel สำหรับเครื่องนี้ ใช้ `encoder5` ที่ probe ผ่านจริง', '',
+            'ใช้ PyThaiNLP 5.3.5 `newmm` และพจนานุกรม/Unicode/normalization profile เดียวกับ Typhoon ตรวจจำนวนคำอ้างอิงตรงกันทุกชุด ไม่แปลงตัวเลขกับคำอ่านให้เหมือนกัน และไม่นำคลิปที่ถอดผิดหรือข้อความซ้ำออกจากคะแนน', '',
+            '## Normalized CER', '',
+            table(['ชุด', 'Typhoon เดิม', *[f'VISAI {label}' for label, _ in MODES]],
+                  [(label, f"{lookup[key, 'flash']['typhoon_normalized_cer']*100:.3f}%",
+                    *[f"{lookup[key, mode]['normalized_cer']*100:.3f}%" for _, mode in MODES]) for label, key in CASES]), '',
+            'WER นับคำ ส่วน CER นับ Unicode code points จึงเทียบเปอร์เซ็นต์กันตรง ๆ ไม่ได้ และ `100 − WER` ไม่ใช่อัตราประโยคที่ถูกทั้งหมด [กติกาเดิม](../../typhoon-whisper-large-v3-thai-benchmark/docs/metrics-and-methodology.md)', '',
+            '## ความเร็วที่สังเกตได้', '',
+            table(['ชุด', 'โหมด VISAI', 'RTF ↓', 'เท่า realtime ↑', 'Median/คลิป (s)', 'p95/คลิป (s)'],
+                  [(label, mode_label, f"{lookup[key, mode]['real_time_factor']:.4f}",
+                    f"{lookup[key, mode]['audio_seconds_per_request_second']:.2f}×",
+                    f"{lookup[key, mode]['latency_p50_seconds']:.3f}", f"{lookup[key, mode]['latency_p95_seconds']:.3f}")
+                   for label, key in CASES for mode_label, mode in MODES]), '',
+            '`RTF = ผลรวมเวลาคำขอ / ผลรวมความยาวเสียง` วัด HTTP ทีละคำขอหลัง warm-up ไม่รวมโหลดโมเดล ดาวน์โหลดข้อมูล หรือคำนวณคะแนน ไม่ใช่เวลาที่เห็นคำแรก ไม่ใช่ concurrent throughput และไม่ใช่ SLA', '',
+            'เครื่อง GB10 มีบริการอื่นทำงานร่วม ใช้ server แบบหลายโหมดที่แชร์ full encoder ทำให้ความเร็ว Flash ในรอบนี้อาจต่างจากการเปิดเฉพาะ lightweight CTC graph ไม่ใช่ผลความเร็วสูงสุดของทุก deployment', '',
+            'การเทียบกับเวลา Typhoon ที่วัดคนละช่วงและต่าง runtime โดย precision ของรอบเก่าไม่ได้บันทึกครบ ไม่ใช่การคุมตัวแปรเพื่อพิสูจน์ว่าโมเดลใดเร็วกว่า GPU observations เป็นโหลดรวมของเครื่อง ไม่ใช่การใช้ทรัพยากรเฉพาะ VISAI และไม่รายงาน VRAM peak เมื่ออุปกรณ์ให้ค่า N/A', '',
+            '## LOTUSDIS: ผลตามไมค์', '']
+    old = read(BASELINE / 'data/derived/wer-typhoon-thai/lotusdis-1000-typhoon-whisper-large-v3.json')
+    lotus = {mode: read(derived_dir / f'wer/{mode}/lotusdis-1000.json') for _, mode in MODES}
+    for group, title, keys in [('by_mic', 'ไมค์', ['lav123', 'con123', 'jbl', 'bt3m', 'bt10m']),
+                               ('by_overlap', 'ป้ายผู้พูด', ['single_speaker', 'overlap'])]:
+        text += [table([title, 'คลิป', 'Typhoon เดิม WER', *[f'VISAI {label} WER' for label, _ in MODES]],
+                       [(key, old[group][key]['samples'], f"{old[group][key]['wer']*100:.3f}%",
+                         *[f"{lotus[mode][group][key]['wer']*100:.3f}%" for _, mode in MODES]) for key in keys]), '']
+    text += ['LOTUSDIS 1,000 แถวเป็นการสุ่มคลิปสั้นจากหลายไมค์ บางเหตุการณ์อาจบันทึกหลายอุปกรณ์ ไม่ใช่ 1,000 ประชุมอิสระ และไม่ได้จับประโยคเดียวกันครบทุกระยะ `overlap` ใช้ `speaker_id` ที่มี `&` เป็นกลุ่มวิเคราะห์ ไม่ใช่การวัด DER หรือเวลาพูดทับกันใหม่', '',
+             '## จำนวนคำที่ผิด: S / D / I', '',
+             table(['ชุด', 'โหมด', 'คำ reference', 'แทน S', 'ขาด D', 'เพิ่ม I'],
+                   [(label, mode_label, *[f"{lookup[key, mode][field]:,}" for field in
+                                         ['reference_words', 'substitutions', 'deletions', 'insertions']])
+                    for label, key in CASES for mode_label, mode in MODES]), '',
+             '## ข้อผิดพลาดที่ไม่ตัดออกจากคะแนน', '']
+    failure_rows = []
+    for label, key in CASES:
+        for mode_label, mode in MODES:
+            row = lookup[key, mode]
+            raw = read(WORKSPACE / row['raw_path'])
+            wer = read(derived_dir / row['wer_path'])
+            failure_rows.append((label, mode_label, sum(not r['hypothesis'].strip() for r in raw['samples']),
+                                 sum(r['wer'] is not None and r['wer'] > 1 for r in wer['samples'])))
+    text += [table(['ชุด', 'โหมด', 'คำทำนายว่าง (คลิป)', 'WER รายคลิป >100% (คลิป)'], failure_rows), '',
+             'คำทำนายว่างและผลที่ผิดมากยังรวมอยู่ในตัวหารเดิม ค่า WER เกิน 100% เกิดได้เมื่อมีคำเพิ่มมากเมื่อเทียบกับ reference สั้น จำนวนคลิปในตารางนี้ไม่ใช่จำนวน request ที่ล้มเหลว และค่าเกิน 100% เพียงอย่างเดียวยังไม่พิสูจน์ว่าเกิดจากการถอดซ้ำ', '',
+             '## ที่มาและขอบเขตของข้อสรุป', '',
+             '- ใช้ test split ตาม manifest ไทยเดิม: FLEURS ไทย 1,021, TVSpeech 570 และ LOTUSDIS 1,000; ไม่มี benchmark อังกฤษใหม่ในรอบนี้',
+             '- Dataset revisions ของรอบนี้ตรึงตาม manifest; raw Typhoon เก่าไม่ได้เก็บ immutable model/dataset revisions ครบ จึงไม่อ้างว่ากู้ environment เดิมได้ย้อนหลัง',
+             '- Reference, indices และ duration ตรงกันช่วยยืนยันการจับคู่ แต่ audio bytes ของ Typhoon รอบเก่าไม่ได้เก็บ hash จึงไม่พิสูจน์ byte identity กับรอบเก่าทุก byte',
+             '- Model card ระบุว่า train splits ของ FLEURS และ LOTUSDIS อยู่ในการฝึกโมเดลนี้ ผลบน test split จึงยังไม่แทนเสียงจากโดเมนใหม่ทั้งหมด',
+             '- ค่า CER/WER ใน model card ของ VISAI ใช้ pipeline/ชุดเลือกของผู้พัฒนา ไม่ได้นำมาปนกับผลที่เรารันเอง [ทำไมแปลง CER เป็น WER โดยตรงไม่ได้](OFFICIAL_SCORES.md)', '',
+             '## หลักฐานและตรวจซ้ำ', '',
+             f'- [สรุป JSON และสถานะ JiWER]({relative_link(derived_dir / "summary.json", output.parent)})',
+             '- [Environment ที่ใช้จริง](runtime-environment.json) · [ORT graph/provider options](loaded-engines.json)',
+             '- [ผลตรวจครบชุด](runs/2026-12-28/verification.json) · [SHA-256 ของ artifacts](ARTIFACTS.sha256)',
+             '- [ชนิดหลักฐานและวิธีใช้ log](README.md)']
+    for row in summary['results']:
+        source = WORKSPACE / row['raw_path']
+        if hashlib.sha256(source.read_bytes()).hexdigest() != row['raw_sha256']:
+            raise ValueError(f'Raw source changed: {source}')
+        text.append(f'- [{row["selection"]} / {row["deployment_mode"]} · raw]({relative_link(source, output.parent)}) · [WER/token]({relative_link(derived_dir / row["wer_path"], output.parent)})')
+    text += ['', 'คำนวณและตรวจ derived scores ซ้ำด้วย Python 3.12 ที่ติดตั้ง dependencies ของ WER/JiWER เดิม:', '',
+             '```bash',
+             'typhoon-whisper-large-v3-benchmark/.venv-wer/bin/python benchmark/visai_benchmark/score_results.py \\',
+             '  --raw-dir benchmark/visai_benchmark/runs/2026-12-28/raw \\',
+             '  --output-dir benchmark/visai_benchmark/runs/2026-12-28/derived --check',
+             '```', '',
+             'โมเดลและ weights ยังคงใช้ CC BY-SA 4.0 ตาม [VISAI OpenSpeech by VISAI AI](https://huggingface.co/VISAI-AI/visai-openspeech-offline-flash-preview) โค้ด inference ทางการใช้ Apache-2.0; dataset reference ยังคงสิทธิ์ต้นทางตาม [notices ของชุดเดิม](../../typhoon-whisper-large-v3-thai-benchmark/THIRD_PARTY_NOTICES.md)', '']
+    return '\n'.join(text)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--derived-dir', type=Path, required=True)
+    parser.add_argument('--output', type=Path, default=TASK / 'RESULTS_TH.md')
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    content = render(args.derived_dir.resolve(), args.output.resolve())
+    if args.check:
+        if args.output.read_text(encoding='utf-8') != content:
+            raise SystemExit('Generated report differs')
+    else:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(content, encoding='utf-8')
+    print('Verified Thai report.' if args.check else 'Rendered Thai report from checked measurements.')
+
+
+if __name__ == '__main__':
+    main()

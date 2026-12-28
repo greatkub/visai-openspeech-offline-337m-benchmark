@@ -1,0 +1,11 @@
+model: 20 graph file(s) listed in spec.json are not in /home/greatkub/Developer/poc-typhoon-whisper-large-3/benchmark/visai_benchmark/model (fine for a trimmed package; the server stops at start-up if a mode needs one)
+[0;93m2026-12-28 13:23:26.807645575 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:30.273236713 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:30.358179482 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:30.760418278 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:31.516792462 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:31.825406780 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:31.831308038 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:31.955371210 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+[0;93m2026-12-28 13:23:32.150390199 [W:onnxruntime:Default, onnxruntime_pybind_state.cc:824 operator()] No registered plugin EP device found for 'CUDAExecutionProvider' with device_id=0[m
+serving on http://127.0.0.1:18075 (auth on, cuda; engines decoder fp32 greedy, decoder:beam fp32 beam, ctc fp32 greedy; default decoder; live off; shared encoder: decoder:beam fp32, ctc fp32)

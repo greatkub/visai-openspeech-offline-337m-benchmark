@@ -1,0 +1,16 @@
+{
+  "completed_utc": "2026-12-28T06:18:00.189213+00:00",
+  "task_processes": [
+    {
+      "pid": 3924551,
+      "role": "VISAI task server",
+      "action": "SIGTERM"
+    },
+    {
+      "pid": 3751067,
+      "role": "task GPU observer",
+      "action": "SIGTERM"
+    }
+  ],
+  "temporary_api_key_removed": true
+}

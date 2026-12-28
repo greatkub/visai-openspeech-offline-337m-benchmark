@@ -1,0 +1,59 @@
+{
+  "captured_at_utc": "2026-12-28T05:48:45.848126+00:00",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "architecture": "aarch64",
+  "platform": "Linux-7.0.0-1019-nvidia-aarch64-with-glibc2.39",
+  "libc": [
+    "glibc",
+    "2.39"
+  ],
+  "packages": {
+    "protobuf": "7.37.1",
+    "flatbuffers": "26.12.11",
+    "pip": "24.0",
+    "typing_extensions": "4.16.0",
+    "filelock": "4.7.0",
+    "certifi": "2026.11.20",
+    "fsspec": "2026.9.0",
+    "nvidia-cufft": "12.0.0.61",
+    "packaging": "26.4",
+    "urllib3": "2.8.1",
+    "sentencepiece": "0.2.2",
+    "nvidia-curand": "10.4.0.35",
+    "nvidia-cublas": "13.0.2.14",
+    "charset-normalizer": "3.5.3",
+    "soundfile": "0.13.1",
+    "hf-xet": "1.1.2",
+    "nvidia-nvjitlink": "13.0.88",
+    "idna": "3.22",
+    "nvidia-cudnn-cu13": "9.19.0.56",
+    "huggingface-hub": "0.32.4",
+    "requests": "2.34.2",
+    "soxr": "0.5.0.post1",
+    "pycparser": "3.12",
+    "cffi": "2.1.1",
+    "onnxruntime-gpu": "1.32.0",
+    "tqdm": "4.70.2",
+    "nvidia-cuda-runtime": "13.0.96",
+    "numpy": "2.2.4",
+    "PyYAML": "6.0.5",
+    "nvidia-cuda-nvrtc": "13.0.88"
+  },
+  "onnxruntime_available_providers": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "gpu_observation": "NVIDIA GB10, 12.1, 580.178.04, 96 %",
+  "model": "VISAI-AI/visai-openspeech-offline-flash-preview",
+  "model_revision": "3305a4c99d3a6d33aa0a28a1faa88b3fd78959f5",
+  "server_source": "https://github.com/visai-ai/visai-openspeech-inference-server",
+  "server_source_commit": "0e972c61dd02bb498faddd049de19e304f999ffe",
+  "server_source_clean": true,
+  "task_file_sha256": {
+    "launch_runtime.py": "6a8baf1b817353b7703d83b326377d1cbb90149ce786780d40d395eba81890fb",
+    "serve_with_metadata.py": "fb92d3d056fa63e0da7a06344639eb86e9a417a8d1114d3924ebd9af3b01be42",
+    "model_files.json": "1620b4f772fd55f255b60d798b6a29f450fc1b84e01db8a093ffb006bf117f89"
+  },
+  "runtime_adaptation": "Official server pinned GPU requirements use ORT1.21.1/CUDA12, which has no PyPI ARM64 GPU wheel. This isolated runtime uses ORT1.32.0 ARM64/CUDA13.0/cuDNN9.19 with the unchanged fp32 checkpoint; all versions are recorded in the lockfile.",
+  "timing_conditions": "Shared GB10 host; existing services left running; sequential HTTP benchmark planned separately"
+}

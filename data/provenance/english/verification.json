@@ -1,0 +1,22 @@
+{
+  "verified_utc": "2026-12-28T06:39:08.804581+00:00",
+  "full_test_rows": 647,
+  "new_predictions": 1941,
+  "modes": 3,
+  "failed_requests": 0,
+  "full_audio_seconds": 6387.9,
+  "matched_100_scope": "Derived unchanged from full outputs; no extra inference",
+  "runner_tests": {
+    "status": "passed",
+    "tests": 6
+  },
+  "independent_jiwer_validation": "passed",
+  "validated_new_rows": 1941,
+  "independent_numerical_and_journal_audit": "passed",
+  "unchanged_prelaunch_files": 11,
+  "original_Thai_artifacts_unchanged": 76,
+  "audio_bytes_identical_across_modes": true,
+  "temporary_api_key_removed": true,
+  "generated_report_check": "passed",
+  "local_markdown_links_checked": 27
+}
