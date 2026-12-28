@@ -79,20 +79,18 @@ def validate_manifest(selection, manifest):
             'Reference hashes must cover the entire selection')
 
 
-def validate_rows(raw, manifest, model, language, *, historical=None):
+def validate_rows(raw, manifest, model, language):
     summary, rows = raw['summary'], raw['samples']
     count = manifest['sample_count']
     require(summary['model'] == model and summary.get('language', language) == language, 'Wrong model or language')
     for key in ('dataset', 'dataset_config', 'dataset_split', 'seed'):
         require(summary.get(key) == manifest.get(key), f'Run {key} differs')
-    require(summary.get('dataset_revision') in (None, manifest['dataset_revision']), 'Conflicting historical dataset revision')
+    require(summary.get('dataset_revision') == manifest['dataset_revision'], 'Dataset revision differs')
     require(summary['normalization'] == NORMALIZATION, 'CER scorer declaration differs')
     require(all(type(summary.get(k)) is int for k in ('requested_samples', 'successful_samples', 'failed_samples'))
             and summary['requested_samples'] == summary['successful_samples'] == len(rows) == count
             and summary['failed_samples'] == 0, 'Incomplete run; failed or missing samples cannot be dropped')
     require([r['dataset_index'] for r in rows] == manifest['indices'], 'Wrong manifest order, duplicate or missing row')
-    if historical is not None:
-        require(len(historical) == count, 'Historical selection length differs')
     for position, (row, ref_hash) in enumerate(zip(rows, manifest['reference_sha256']), start=1):
         require('error' not in row and row.get('position') == position, 'Failed or out-of-order row')
         require(isinstance(row.get('reference'), str) and isinstance(row.get('hypothesis'), str), 'Reference/hypothesis must be text')
@@ -100,12 +98,6 @@ def validate_rows(raw, manifest, model, language, *, historical=None):
         for key in ('duration_seconds', 'latency_seconds'):
             value = row.get(key)
             require(type(value) in (float, int) and math.isfinite(value) and value > 0, f'Invalid {key}')
-        if historical is not None:
-            old = historical[position-1]
-            require(row['reference'] == old['reference'] and row['dataset_index'] == old['dataset_index'], 'Historical reference differs')
-            require(math.isclose(row['duration_seconds'], old['duration_seconds'], rel_tol=0, abs_tol=1e-6), 'Historical duration differs')
-            for key in ('mic', 'speaker_id'):
-                require(row.get(key) == old.get(key), f'Historical {key} differs')
 
 
 def expected_params(mode, language):
@@ -128,8 +120,13 @@ def validate_visai(raw, run, selection, manifest):
     require(meta['word_boost'] is None and identity['word_boost'] is None, 'Unexpected word boost')
     require(identity['beam'] == (4 if mode == 'performance' else None), 'Beam width differs')
     require(identity['selected_samples'] == identity['full_manifest_samples'] == selection['count'], 'Truncated selection identity')
-    require(identity['manifest_sha256'] == sha(selection['manifest'])
-            and identity['historical_baseline_sha256'] == sha(selection['baseline']['raw']), 'Input identity hashes differ')
+    require(identity['manifest_sha256'] == selection['source_manifest_sha256'], 'Original manifest identity hash differs')
+    require(isinstance(identity.get('historical_baseline_sha256'), str)
+            and re.fullmatch('[0-9a-f]{64}', identity['historical_baseline_sha256']),
+            'Opaque execution source digest is malformed')
+    require(identity['model'] == MODEL and identity['model_revision'] == MODEL_REVISION
+            and identity['server_source_commit'] == SERVER_COMMIT and identity['deployment_mode'] == mode,
+            'Execution identity model/source differs')
     health, help_info = meta['server_preflight']['health'], meta['server_preflight']['help']['server']
     require(health['device'] == identity['server_device'] == 'cuda' and health['model'] == MODEL and health['share_encoder'] is True,
             'Archived CUDA/shared encoder runtime differs')
@@ -141,6 +138,14 @@ def validate_visai(raw, run, selection, manifest):
             == identity['inputs_sha256'], 'Input fingerprint differs')
     for row in raw['samples']:
         require(isinstance(row['audio_sha256'], str) and re.fullmatch('[0-9a-f]{64}', row['audio_sha256']), 'Missing audio checksum')
+        audio = row['audio_metadata']
+        require(audio['sample_rate'] == 16000 and audio['channels'] == 1
+                and audio['format_tag'] in (1, 3) and audio['bits_per_sample'] in (16, 32)
+                and type(audio['frames']) is int and audio['frames'] > 0,
+                'Recorded WAV metadata differs from the evaluated mono 16 kHz inputs')
+        require(math.isclose(audio['frames'] / audio['sample_rate'], row['duration_seconds'], rel_tol=0, abs_tol=1e-6)
+                and math.isclose(audio['duration_seconds'], row['duration_seconds'], rel_tol=0, abs_tol=1e-6),
+                'Recorded WAV frame duration differs')
         response = row['server_response']
         require(response['text'] == row['hypothesis'] and response['mode'] == params['mode'] and response['precision'] == 'fp32',
                 'Response differs from the saved hypothesis/setup')
@@ -159,13 +164,9 @@ def validate_visai(raw, run, selection, manifest):
 
 
 def require_same_audio(left, right):
-    require([row['audio_sha256'] for row in left] == [row['audio_sha256'] for row in right], 'Input audio differs across modes')
-
-
-def validate_paired_prefix(raw, parent):
-    require(len(raw['samples']) == 100 and raw['samples'] == parent['samples'][:100]
-            and raw['meta']['no_additional_inference'] is True,
-            'Paired100 is not an unchanged saved-request prefix')
+    keys = ('dataset_index', 'audio_sha256', 'audio_metadata', 'duration_seconds', 'mic', 'speaker_id')
+    require([tuple(row.get(k) for k in keys) for row in left] == [tuple(row.get(k) for k in keys) for row in right],
+            'Input audio or duration differs across modes')
 
 
 def validate_metrics(raw):
@@ -210,28 +211,52 @@ def metric_record(entry):
 def build_summary(catalog):
     selections = []
     for selection in catalog['selections']:
-        selections.append({**{k: v for k, v in selection.items() if k not in ('baseline', 'runs')},
-                           'baseline': metric_record(selection['baseline']),
+        selections.append({**{k: v for k, v in selection.items() if k != 'runs'},
                            'modes': [metric_record(run) for run in selection['runs']]})
-    paired = catalog['paired100']
     return {'schema_version': 1, 'model': MODEL, 'model_revision': MODEL_REVISION, 'server_commit': SERVER_COMMIT,
             'source_datasets': 3, 'selections_count': 4, 'languages': ['th', 'en'], 'selected_rows_per_mode': 3238,
             'visai_modes': list(MODES), 'new_visai_runs': 12, 'new_visai_predictions': 9714,
-            'paired100_additional_inference': False, 'paired100_derived_visai_rows': 300,
-            'selections': selections,
-            'paired100': {**{k: v for k, v in paired.items() if k not in ('baselines', 'runs')},
-                          'baselines': [metric_record(entry) for entry in paired['baselines']],
-                          'modes': [metric_record(entry) for entry in paired['runs']]}}
+            'selections': selections}
 
 
-def validate_copied_files():
+def semantic_manifest_sha(manifest):
+    payload = {key: value for key, value in manifest.items() if key != 'note'}
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+
+
+def validate_manifest_transformation(item, selection):
+    transformation = item.get('transformation')
+    if transformation is None:
+        require(selection['source_manifest_sha256'] == item['sha256'], 'Unchanged manifest source digest differs')
+        return
+    require(transformation['kind'] == 'description-note-only'
+            and transformation['source_sha256'] == selection['source_manifest_sha256'],
+            'Manifest transformation/original digest differs')
+    manifest = read(selection['manifest'])
+    require(manifest['note'] == transformation['publication_note'], 'Manifest publication note differs')
+    require(semantic_manifest_sha(manifest) == transformation['non_note_payload_sha256'],
+            'Manifest fields other than its description note changed')
+
+
+def validate_copied_files(catalog):
     provenance = read('data/provenance/copied-artifacts.json')
     seen = set()
     for item in provenance['copied_files']:
         require(item['path'] not in seen, 'Duplicate copied artifact path')
         require(sha(item['path']) == item['sha256'], f'Copied source bytes changed: {item["path"]}')
         seen.add(item['path'])
-    require(len(seen) == 100, 'Expected exactly the declared 100 preserved source artifacts')
+    expected = {'data/runtime/model-files.json'}
+    manifest_entries = {item['path']: item for item in provenance['copied_files'] if item['kind'] == 'manifest'}
+    for selection in catalog['selections']:
+        expected.add(selection['manifest'])
+        validate_manifest_transformation(manifest_entries[selection['manifest']], selection)
+        for run in selection['runs']:
+            expected.update((run['raw'], run['wer'], run['journal']))
+    for language, entries in catalog['runtime'].items():
+        expected.update(entries.values())
+        expected.update(f'data/logs/{language}/{name}' for name in ('controller.log', 'server.log', 'shared-host-gpu.csv'))
+        expected.add(f'data/provenance/{language}/cleanup.json')
+    require(len(seen) == 61 and seen == expected, 'Expected exactly the 61 selected VISAI archive artifacts')
     return seen
 
 
@@ -241,57 +266,29 @@ def generate():
     for package, value in versions.items():
         require(importlib.metadata.version(package) == value, f'Require {package}=={value}')
     import jiwer
-    validate_copied_files()
     catalog = read('data/catalog.json')
+    require('paired100' not in catalog and all('baseline' not in s for s in catalog['selections']),
+            'The archive catalog must contain only VISAI evaluations')
+    validate_copied_files(catalog)
     require(catalog['model'] == MODEL and catalog['model_revision'] == MODEL_REVISION
             and catalog['server_commit'] == SERVER_COMMIT, 'Catalog model/version differs')
     require([s['key'] for s in catalog['selections']] == list(EXPECTED), 'Expected exactly four selections')
     tokenizers = {language: make_tokenizer(language) for language in ('th', 'en')}
-    checks, full_english = [], None
+    checks = []
     for selection in catalog['selections']:
         manifest = read(selection['manifest'])
         validate_manifest(selection, manifest)
-        baseline = selection['baseline']
-        old = read(baseline['raw'])
-        validate_rows(old, manifest, baseline['model'], selection['language'])
-        validate_metrics(old)
-        checks.append({'kind': 'historical', **validate_wer(old, baseline['raw'], read(baseline['wer']), tokenizers[selection['language']], jiwer.process_words)})
         require([run['mode'] for run in selection['runs']] == list(MODES), 'Expected all three distinct modes')
         first = None
         for run in selection['runs']:
             raw = read(run['raw'])
-            validate_rows(raw, manifest, MODEL, selection['language'], historical=old['samples'])
+            validate_rows(raw, manifest, MODEL, selection['language'])
             validate_visai(raw, run, selection, manifest)
             validate_metrics(raw)
             if first is not None:
                 require_same_audio(first, raw['samples'])
             first = raw['samples']
             checks.append({'kind': 'new-visai', **validate_wer(raw, run['raw'], read(run['wer']), tokenizers[selection['language']], jiwer.process_words)})
-        if selection['language'] == 'en':
-            full_english = selection
-    paired = catalog['paired100']
-    manifest = read(paired['manifest'])
-    full_manifest = read(full_english['manifest'])
-    require(paired['count'] == 100 and paired['no_additional_inference'] is True
-            and manifest['sample_count'] == 100 and manifest['indices'] == full_manifest['indices'][:100]
-            and manifest['reference_sha256'] == full_manifest['reference_sha256'][:100], 'Original paired100 prefix differs')
-    old_full = read(full_english['baseline']['raw'])
-    for baseline in paired['baselines']:
-        raw = read(baseline['raw'])
-        validate_rows(raw, manifest, baseline['model'], 'en', historical=old_full['samples'][:100])
-        validate_metrics(raw)
-        if baseline['model'] == 'typhoon-ai/typhoon-whisper-large-v3':
-            require(raw['samples'] == old_full['samples'][:100], 'Published Typhoon prefix changed')
-            require(raw['selection_provenance']['parent_result_sha256'] == sha(full_english['baseline']['raw']), 'Full647 parent lineage differs')
-        checks.append({'kind': 'historical-paired', **validate_wer(raw, baseline['raw'], read(baseline['wer']), tokenizers['en'], jiwer.process_words)})
-    require([run['mode'] for run in paired['runs']] == list(MODES), 'Expected three derived paired modes')
-    for run in paired['runs']:
-        raw, parent = read(run['raw']), read(run['parent_raw'])
-        validate_rows(raw, manifest, MODEL, 'en', historical=old_full['samples'][:100])
-        validate_paired_prefix(raw, parent)
-        require(raw['meta']['source_full_raw_sha256'] == sha(run['parent_raw']), 'Paired parent SHA differs')
-        validate_metrics(raw)
-        checks.append({'kind': 'derived-paired', **validate_wer(raw, run['raw'], read(run['wer']), tokenizers['en'], jiwer.process_words)})
     for language, entries in catalog['runtime'].items():
         env = read(entries['runtime-environment.json'])
         require(env['model_revision'] == MODEL_REVISION and env['packages']['onnxruntime-gpu'] == '1.32.0', 'Runtime version differs')
@@ -306,8 +303,7 @@ def generate():
     require(sum(c['rows'] for c in checks if c['kind'] == 'new-visai') == 9714, 'Expected exactly 9,714 new predictions')
     validation = {'schema_version': 1, 'status': 'passed', 'libraries': versions,
                   'scope': 'Independent word edit distance after archived tokenization, not linguistic equivalence or a CER-scalar conversion.',
-                  'validated_new_visai_rows': 9714, 'validated_derived_paired_rows': 300,
-                  'validated_historical_rows_including_paired_overlap': 3438, 'files': checks}
+                  'validated_new_visai_rows': 9714, 'files': checks}
     return build_summary(catalog), validation
 
 
@@ -344,7 +340,7 @@ def main():
         else:
             require((ROOT / 'data/ARTIFACTS.sha256').read_text() == hashes, 'Data hash inventory differs')
             check_links()
-        print('Verified 12 VISAI runs / 9,714 new predictions, paired100 lineage, original CER/WER, journals, timings, runtime and hashes.')
+        print('Verified 12 VISAI runs / 9,714 predictions, manifests, CER/WER, journals, timings, runtime and hashes.')
     except (ValueError, OSError, KeyError, TypeError, importlib.metadata.PackageNotFoundError) as error:
         raise SystemExit(f'Archive verification failed: {error}') from error
 

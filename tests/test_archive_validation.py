@@ -3,6 +3,7 @@ import copy
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -59,13 +60,19 @@ class ArchiveValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             archive.require_same_audio(self.raw['samples'], changed)
 
-    def test_paired100_cannot_change_any_saved_request(self):
-        entry = self.catalog['paired100']['runs'][1]
-        paired = archive.read(entry['raw'])
-        archive.validate_paired_prefix(paired, self.raw)
-        paired['samples'][0]['hypothesis'] += ' altered'
-        with self.assertRaises(ValueError):
-            archive.validate_paired_prefix(paired, self.raw)
+    def test_manifest_note_edit_preserves_selection_and_original_digest(self):
+        selection = self.catalog['selections'][0]
+        items = archive.read('data/provenance/copied-artifacts.json')['copied_files']
+        item = next(x for x in items if x['path'] == selection['manifest'])
+        archive.validate_manifest_transformation(item, selection)
+        self.assertEqual(item['transformation']['source_sha256'], selection['source_manifest_sha256'])
+        self.assertNotEqual(item['sha256'], selection['source_manifest_sha256'])
+        manifest = archive.read(selection['manifest'])
+        for key, value in [('seed', 1), ('note', 'unrecorded publication description')]:
+            altered = copy.deepcopy(manifest)
+            altered[key] = value
+            with self.subTest(field=key), patch.object(archive, 'read', return_value=altered), self.assertRaises(ValueError):
+                archive.validate_manifest_transformation(item, selection)
 
     def test_file_paths_cannot_escape_the_data_directory(self):
         for path in ('/tmp/file', '../data/file', 'data/../../file', 'README.md'):

@@ -32,17 +32,17 @@ Benchmark ของ **[`VISAI-AI/visai-openspeech-offline-flash-preview`](https:
 **WER ต่ำกว่า = จำนวนการแก้คำต่อคำอ้างอิงน้อยกว่า** ใช้ tokenizer และ normalization เดียวกันภายในแต่ละภาษา ผลรวมคำนวณจาก edits ทั้งชุด ไม่เฉลี่ยเปอร์เซ็นต์รายคลิป
 
 <!-- RESULTS:START -->
-| ชุดทดสอบ | คลิป | Typhoon เดิม WER ↓ | VISAI Flash · CTC WER ↓ | VISAI Normal · greedy WER ↓ | VISAI Performance · beam 4 WER ↓ |
-|---|---|---|---|---|---|
-| FLEURS ไทย | 1,021 | 16.620% | 18.468% | 15.997% | 15.666% |
-| TVSpeech | 570 | 10.907% | 10.924% | 9.009% | 8.779% |
-| LOTUSDIS | 1,000 | 59.735% | 38.087% | 36.091% | 35.497% |
-| FLEURS อังกฤษ · full 647 | 647 | 89.254% | 12.002% | 11.617% | 9.964% |
+| ชุดทดสอบ | คลิป | VISAI Flash · CTC WER ↓ | VISAI Normal · greedy WER ↓ | VISAI Performance · beam 4 WER ↓ |
+|---|---|---|---|---|
+| FLEURS ไทย | 1,021 | 18.468% | 15.997% | 15.666% |
+| TVSpeech | 570 | 10.924% | 9.009% | 8.779% |
+| LOTUSDIS | 1,000 | 38.087% | 36.091% | 35.497% |
+| FLEURS อังกฤษ · full 647 | 647 | 12.002% | 11.617% | 9.964% |
 <!-- RESULTS:END -->
 
-Typhoon เป็น **ผลเดิมที่เก็บไว้** บนชุดเลือกตรงกัน ไม่ได้รันใหม่พร้อม VISAI ในรอบนี้ Performance ได้ WER รวมต่ำสุดในตาราง แต่ไม่ได้ดีกว่าทุก metric หรือทุกกลุ่มย่อย [CER, S/D/I และผลแยกไมค์](docs/results.md)
+Performance ได้ WER รวมต่ำสุดในสามโหมดของ VISAI ตามตารางนี้ แต่ไม่ได้ดีกว่าทุก metric หรือทุกกลุ่มย่อย [CER, S/D/I และผลแยกไมค์](docs/results.md)
 
-**CER เปอร์เซ็นต์แปลงเป็น WER เปอร์เซ็นต์โดยตรงไม่ได้** ต้องคำนวณจาก reference และคำทำนายจริง เช่น FLEURS ไทยของ VISAI Performance มี WER ต่ำกว่า Typhoon เดิม แต่ normalized CER สูงกว่า [อ่านสูตรพร้อมตัวอย่าง](docs/metrics-and-methodology.md)
+**CER เปอร์เซ็นต์แปลงเป็น WER เปอร์เซ็นต์โดยตรงไม่ได้** ต้องคำนวณจาก reference และคำทำนายจริง เช่น FLEURS อังกฤษของ Normal มี WER ต่ำกว่า Flash แต่ normalized CER สูงกว่า [อ่านสูตรพร้อมตัวอย่าง](docs/metrics-and-methodology.md)
 
 ## ความเร็วที่วัดได้
 
@@ -59,9 +59,9 @@ Typhoon เป็น **ผลเดิมที่เก็บไว้** บน
 
 วัดบน GB10 ที่มีบริการอื่นทำงานร่วม ใช้กราฟ fp32 โดย CUDA เปิด TF32 ตาม default และแชร์ full encoder ระหว่างโหมด จึงเป็นความเร็วของ deployment รอบนี้ ยังไม่ใช่ผล concurrent users, streaming, cold start หรือ SLA [RTF, median/p95 และ log ที่เก็บไว้](docs/speed-and-logs.md)
 
-## อังกฤษ 647 คลิปกับ 100 คลิปต่างกันอย่างไร
+## อังกฤษทดสอบครบ test split
 
-ผลหลักใช้ FLEURS อังกฤษครบ **647 คลิป** ส่วน OpenThai เดิมมีผล **100 คลิป** เราจึงคัด 100 คลิปที่ตรงกันจากผล VISAI เต็มชุดมาทำตารางเปรียบเทียบแยก โดยไม่เรียกโมเดลเพิ่มและไม่ปนคะแนนคนละจำนวนคลิป [ตารางที่จับคู่กันจริง](docs/results.md#อังกฤษ-100-คลิปที่ตรงกัน)
+FLEURS อังกฤษใช้ครบ **647 คลิป** รวมเสียงประมาณ 1 ชั่วโมง 46 นาที ส่งเสียงเต็มทุกคลิปในทั้งสามโหมด ขอบเขตยังเป็นเสียงอ่านจากชุดเดียว ไม่ได้แทนประชุมหรือทุกสำเนียง [รายละเอียดของแต่ละชุด](docs/benchmarks-explained.md)
 
 ## จุดที่ควรอ่านก่อนเลือกใช้
 
@@ -82,7 +82,7 @@ python3.12 -m venv .venv
 make verify PYTHON=.venv/bin/python
 ```
 
-ตรวจ hashes, ชุดคลิป, คำทำนาย, CER/WER, S/D/I, timing, journals, การคัด 100 คลิป และ JiWER พร้อมตรวจว่าตารางตรงกับ JSON ไม่โหลดเสียงหรือ weights [วิธีตรวจผลและรัน inference ใหม่](docs/reproduce.md)
+ตรวจ hashes, ชุดคลิป, คำทำนาย, CER/WER, S/D/I, timing, journals และ JiWER พร้อมตรวจว่าตารางตรงกับ JSON ไม่โหลดเสียงหรือ weights [วิธีตรวจผลและรัน inference ใหม่](docs/reproduce.md)
 
 ## โครงสร้างและสิทธิ์
 
@@ -90,8 +90,7 @@ make verify PYTHON=.venv/bin/python
 data/catalog.json        ดัชนีเส้นทาง public ของหลักฐานทุกชุด
 data/manifests/          รายการคลิปและ reference hashes
 data/runs/               คำทำนายจริง เวลารายคลิป และ journals
-data/derived/            WER/token/S/D/I และชุดอังกฤษ 100 คลิปที่คัดมา
-data/baselines/          ผล Typhoon/OpenThai เดิมที่ใช้อ้างอิง
+data/derived/            WER/token/S/D/I ของ VISAI ทั้งสามโหมด
 data/runtime/            environment และ provider settings ที่บันทึกไว้
 data/provenance/         ที่มาและ hashes ของไฟล์ต้นฉบับ
 benchmark/               สูตรคะแนนและ client สำหรับทดลองใหม่

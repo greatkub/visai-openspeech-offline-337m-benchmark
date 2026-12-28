@@ -1,40 +1,26 @@
 # ผล VISAI OpenSpeech Offline 337M
 
-| ชุดทดสอบ | คลิป | Typhoon เดิม WER ↓ | VISAI Flash · CTC WER ↓ | VISAI Normal · greedy WER ↓ | VISAI Performance · beam 4 WER ↓ |
-|---|---|---|---|---|---|
-| FLEURS ไทย | 1,021 | 16.620% | 18.468% | 15.997% | 15.666% |
-| TVSpeech | 570 | 10.907% | 10.924% | 9.009% | 8.779% |
-| LOTUSDIS | 1,000 | 59.735% | 38.087% | 36.091% | 35.497% |
-| FLEURS อังกฤษ · full 647 | 647 | 89.254% | 12.002% | 11.617% | 9.964% |
+| ชุดทดสอบ | คลิป | VISAI Flash · CTC WER ↓ | VISAI Normal · greedy WER ↓ | VISAI Performance · beam 4 WER ↓ |
+|---|---|---|---|---|
+| FLEURS ไทย | 1,021 | 18.468% | 15.997% | 15.666% |
+| TVSpeech | 570 | 10.924% | 9.009% | 8.779% |
+| LOTUSDIS | 1,000 | 38.087% | 36.091% | 35.497% |
+| FLEURS อังกฤษ · full 647 | 647 | 12.002% | 11.617% | 9.964% |
 
-**4 ชุดเลือก · 3,238 รายการ · 3 โหมด · 12 ผลการรัน · 9,714 คำทำนาย VISAI ใหม่** ไม่รวม warm-up และไม่รวมชุดอังกฤษ 100 คลิปที่คัดจากผลเต็ม Typhoon/OpenThai เป็นผลเก่าที่นำมาอ้างอิง ไม่ได้รันเพิ่มตอนสร้าง repo
+**4 ชุดเลือก · 3,238 รายการ · 3 โหมด · 12 ผลการรัน · 9,714 คำทำนาย VISAI** ไม่รวม warm-up ใช้ checkpoint เดียวและกติกาคะแนนที่ตรึงไว้ ไม่มีการรันเพิ่มหรือแก้คำทำนายตอนปรับเอกสาร
 
-WER คำนวณจากข้อความจริงด้วย profile เดียวกับ baseline ภายในภาษา ไม่ได้แปลงจาก CER เปอร์เซ็นต์ และไม่ตีความ `100 − WER` เป็นอัตราประโยคที่ถูกทั้งหมด [สูตรและตัวอย่าง](metrics-and-methodology.md)
+WER คำนวณจากข้อความจริงด้วย profile เดียวกันระหว่างโหมดภายในภาษา ไม่ได้แปลงจาก CER เปอร์เซ็นต์ และไม่ตีความ `100 − WER` เป็นอัตราประโยคที่ถูกทั้งหมด [สูตรและตัวอย่าง](metrics-and-methodology.md)
 
 ## Normalized CER
 
-| ชุด | Typhoon เดิม | Flash · CTC | Normal · greedy | Performance · beam 4 |
-|---|---|---|---|---|
-| FLEURS ไทย | 9.201% | 10.204% | 9.542% | 9.486% |
-| TVSpeech | 5.797% | 6.282% | 4.837% | 4.756% |
-| LOTUSDIS | 49.223% | 31.358% | 28.491% | 28.148% |
-| FLEURS อังกฤษ · full 647 | 123.124% | 7.158% | 7.362% | 6.090% |
-
-CER กับ WER อาจจัดอันดับต่างกัน เช่น FLEURS ไทยของ Performance มี WER ต่ำกว่า Typhoon แต่ CER สูงกว่า คะแนนที่ต่ำกว่าจึงต้องระบุ metric เสมอ
-
-## อังกฤษ 100 คลิปที่ตรงกัน
-
-OpenThai เดิมมีเพียง 100 คลิป จึงเทียบกับ VISAI/Typhoon เฉพาะ 100 คลิปที่ตรงกันในตารางนี้ ไม่เทียบตรงกับผลอังกฤษครบ 647 คลิปด้านบน และไม่มีการเรียก VISAI ใหม่เพิ่มอีก 300 ครั้ง
-
-| โมเดล/โหมด | คลิป | WER ↓ | Normalized CER ↓ |
+| ชุด | Flash · CTC | Normal · greedy | Performance · beam 4 |
 |---|---|---|---|
-| Typhoon เดิม | 100 | 94.562% | 111.534% |
-| OpenThai 2.1 เดิม | 100 | 10.067% | 5.735% |
-| VISAI Flash · CTC | 100 | 12.315% | 7.484% |
-| VISAI Normal · greedy | 100 | 9.978% | 6.358% |
-| VISAI Performance · beam 4 | 100 | 10.067% | 6.266% |
+| FLEURS ไทย | 10.204% | 9.542% | 9.486% |
+| TVSpeech | 6.282% | 4.837% | 4.756% |
+| LOTUSDIS | 31.358% | 28.491% | 28.148% |
+| FLEURS อังกฤษ · full 647 | 7.158% | 7.362% | 6.090% |
 
-Normal ต่างจาก Performance/OpenThai เพียง 2 word edits ใน 100 คลิปนี้ ไม่ได้รายงานว่าความต่างมีนัยสำคัญ และอันดับในชุดย่อยอาจต่างจากครบ 647 คลิป
+CER กับ WER อาจจัดอันดับต่างกัน เช่น FLEURS อังกฤษของ Normal มี WER 11.617% ต่ำกว่า Flash 12.002% แต่ CER 7.362% สูงกว่า Flash 7.158% คะแนนที่ต่ำกว่าจึงต้องระบุ metric เสมอ
 
 ## ความเร็ว VISAI ที่สังเกตได้
 
@@ -105,7 +91,6 @@ RTF = ผลรวมเวลาคำขอ / ผลรวมความย�
 ### FLEURS ไทย
 
 - [Manifest](../data/manifests/fleurs-th.json)
-- [Typhoon เดิม · raw](../data/baselines/typhoon-thai/raw/fleurs-th.json) · [WER/token](../data/baselines/typhoon-thai/wer/fleurs-th.json)
 - [VISAI Flash · CTC · raw](../data/runs/2026-12-28/thai/raw/flash/fleurs-th.json) · [WER/token](../data/derived/thai/wer/flash/fleurs-th.json) · [journal](../data/runs/2026-12-28/thai/raw/flash/fleurs-th.progress.jsonl)
 - [VISAI Normal · greedy · raw](../data/runs/2026-12-28/thai/raw/normal/fleurs-th.json) · [WER/token](../data/derived/thai/wer/normal/fleurs-th.json) · [journal](../data/runs/2026-12-28/thai/raw/normal/fleurs-th.progress.jsonl)
 - [VISAI Performance · beam 4 · raw](../data/runs/2026-12-28/thai/raw/performance/fleurs-th.json) · [WER/token](../data/derived/thai/wer/performance/fleurs-th.json) · [journal](../data/runs/2026-12-28/thai/raw/performance/fleurs-th.progress.jsonl)
@@ -113,7 +98,6 @@ RTF = ผลรวมเวลาคำขอ / ผลรวมความย�
 ### TVSpeech
 
 - [Manifest](../data/manifests/tvspeech.json)
-- [Typhoon เดิม · raw](../data/baselines/typhoon-thai/raw/tvspeech.json) · [WER/token](../data/baselines/typhoon-thai/wer/tvspeech.json)
 - [VISAI Flash · CTC · raw](../data/runs/2026-12-28/thai/raw/flash/tvspeech.json) · [WER/token](../data/derived/thai/wer/flash/tvspeech.json) · [journal](../data/runs/2026-12-28/thai/raw/flash/tvspeech.progress.jsonl)
 - [VISAI Normal · greedy · raw](../data/runs/2026-12-28/thai/raw/normal/tvspeech.json) · [WER/token](../data/derived/thai/wer/normal/tvspeech.json) · [journal](../data/runs/2026-12-28/thai/raw/normal/tvspeech.progress.jsonl)
 - [VISAI Performance · beam 4 · raw](../data/runs/2026-12-28/thai/raw/performance/tvspeech.json) · [WER/token](../data/derived/thai/wer/performance/tvspeech.json) · [journal](../data/runs/2026-12-28/thai/raw/performance/tvspeech.progress.jsonl)
@@ -121,7 +105,6 @@ RTF = ผลรวมเวลาคำขอ / ผลรวมความย�
 ### LOTUSDIS
 
 - [Manifest](../data/manifests/lotusdis-1000.json)
-- [Typhoon เดิม · raw](../data/baselines/typhoon-thai/raw/lotusdis-1000.json) · [WER/token](../data/baselines/typhoon-thai/wer/lotusdis-1000.json)
 - [VISAI Flash · CTC · raw](../data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.json) · [WER/token](../data/derived/thai/wer/flash/lotusdis-1000.json) · [journal](../data/runs/2026-12-28/thai/raw/flash/lotusdis-1000.progress.jsonl)
 - [VISAI Normal · greedy · raw](../data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.json) · [WER/token](../data/derived/thai/wer/normal/lotusdis-1000.json) · [journal](../data/runs/2026-12-28/thai/raw/normal/lotusdis-1000.progress.jsonl)
 - [VISAI Performance · beam 4 · raw](../data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.json) · [WER/token](../data/derived/thai/wer/performance/lotusdis-1000.json) · [journal](../data/runs/2026-12-28/thai/raw/performance/lotusdis-1000.progress.jsonl)
@@ -129,12 +112,11 @@ RTF = ผลรวมเวลาคำขอ / ผลรวมความย�
 ### FLEURS อังกฤษ · full 647
 
 - [Manifest](../data/manifests/fleurs-en-us-full.json)
-- [Typhoon เดิม · raw](../data/baselines/typhoon-english-full647/raw.json) · [WER/token](../data/baselines/typhoon-english-full647/wer.json)
 - [VISAI Flash · CTC · raw](../data/runs/2026-12-28/english/raw/flash/fleurs-en-us.json) · [WER/token](../data/derived/english/wer/flash/fleurs-en-us.json) · [journal](../data/runs/2026-12-28/english/raw/flash/fleurs-en-us.progress.jsonl)
 - [VISAI Normal · greedy · raw](../data/runs/2026-12-28/english/raw/normal/fleurs-en-us.json) · [WER/token](../data/derived/english/wer/normal/fleurs-en-us.json) · [journal](../data/runs/2026-12-28/english/raw/normal/fleurs-en-us.progress.jsonl)
 - [VISAI Performance · beam 4 · raw](../data/runs/2026-12-28/english/raw/performance/fleurs-en-us.json) · [WER/token](../data/derived/english/wer/performance/fleurs-en-us.json) · [journal](../data/runs/2026-12-28/english/raw/performance/fleurs-en-us.progress.jsonl)
 
-- [ชุดอังกฤษ 100 คลิป](../data/catalog.json) · [สรุปที่ตรวจแล้ว](../data/summary.json)
+- [ดัชนีชุดทดสอบ](../data/catalog.json) · [สรุปที่ตรวจแล้ว](../data/summary.json)
 - [Hashes ของข้อมูล](../data/ARTIFACTS.sha256) · [ที่มาของสำเนา](../data/provenance/copied-artifacts.json)
 
 [วิธีตรวจซ้ำโดยไม่ใช้ GPU และทดลองใหม่](reproduce.md) · [LOTUSDIS แยกไมค์/ผู้พูด](lotusdis-breakdown.md)

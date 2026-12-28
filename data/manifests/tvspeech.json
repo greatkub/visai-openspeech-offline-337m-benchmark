@@ -576,7 +576,7 @@
     358,
     480
   ],
-  "note": "Exact original order from the saved August 2026 Typhoon run. Dataset row indices depend on upstream revision; see docs/data-provenance.md.",
+  "note": "Fixed seeded selection used for this VISAI evaluation. Dataset row indices depend on the pinned upstream revision; only this descriptive note was edited for publication.",
   "dataset_revision": "b5cca17eb2933e96badabb96531545ed1f1bc318",
   "revision_source": "recovered_local_cache; not recorded in historical result JSON",
   "reference_sha256": [

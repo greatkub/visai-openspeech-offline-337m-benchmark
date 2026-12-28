@@ -1,18 +1,17 @@
 """WER unit checks do not require optional PyThaiNLP."""
-import copy
 import importlib.metadata
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmark"))
-from rescore_wer import compare_wer, score_payload, validate_source
+from rescore_wer import score_payload, validate_source
 from scoring import NORMALIZATION
 from word_scoring import (PYTHAINLP_VERSION, WordTokenizer, aggregate_word_counts,
                           align_words, make_tokenizer, normalize_word_text)
 
 
-def source(model="typhoon-ai/typhoon-whisper-large-v3", config="en_us"):
+def source(model="VISAI-AI/visai-openspeech-offline-flash-preview", config="en_us"):
     return {"summary": {"dataset": "google/fleurs", "dataset_config": config, "dataset_split": "test",
                         "model": model, "seed": 20260816, "requested_samples": 2, "successful_samples": 2,
                         "failed_samples": 0, "normalization": NORMALIZATION},
@@ -88,31 +87,6 @@ class RescoreTests(unittest.TestCase):
                 score_payload(payload, make_tokenizer("en"))
         with self.assertRaises(ValueError):
             validate_source(source(config="th_th"), "en")
-
-    def test_paired_bootstrap_and_fairness(self):
-        candidate, baseline = source(), source("alternate-run")
-        candidate["samples"][1]["hypothesis"] = "five"
-        left, right = score_payload(candidate, make_tokenizer("en")), score_payload(baseline, make_tokenizer("en"))
-        comparison = compare_wer(left, right, bootstrap_iterations=100)
-        self.assertEqual(comparison, compare_wer(left, right, bootstrap_iterations=100))
-        self.assertEqual(comparison["wer_absolute_reduction"], 0.2)
-        self.assertEqual((comparison["candidate_wins"], comparison["ties"], comparison["candidate_losses"]), (1, 1, 0))
-        for mutate in (lambda d: d["samples"].reverse(),
-                       lambda d: d["samples"][0].update(reference_sha256="changed"),
-                       lambda d: d["summary"].update(seed=2),
-                       lambda d: d["scoring_profile"].update(engine_version="other")):
-            changed = copy.deepcopy(right)
-            mutate(changed)
-            with self.subTest(mutation=mutate), self.assertRaises(ValueError):
-                compare_wer(left, changed, bootstrap_iterations=1)
-
-    def test_empty_reference_bootstrap_is_explicit(self):
-        payload = source()
-        payload["samples"][0].update(reference="", hypothesis="insertion")
-        scored = score_payload(payload, make_tokenizer("en"))
-        comparison = compare_wer(scored, scored, bootstrap_iterations=100)
-        self.assertGreater(comparison["bootstrap_undefined_draws"], 0)
-        self.assertIsNone(comparison["wer_reduction_bootstrap_95_ci"])
 
     def test_lotusdis_groups_include_all_rows(self):
         payload = source()

@@ -9,7 +9,7 @@ The benchmark software and documentation are copyright © 2026 greatkub and dist
 - **Source:** [Google FLEURS](https://huggingface.co/datasets/google/fleurs), `th_th/test` and `en_us/test`.
 - **Attribution:** Google; Alexis Conneau and coauthors, *FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech* (2022). [Paper and full author list](https://arxiv.org/abs/2205.12446).
 - **Declared license:** [Creative Commons Attribution 4.0 International — CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Material here:** References, model predictions and measurements for 1,021 Thai rows and 647 English rows. The separately reported English 100-row selection is contained within those 647 rows. References are preserved as recorded; audio is obtained separately from upstream.
+- **Material here:** References, VISAI predictions and measurements for 1,021 Thai rows and 647 English rows. References are preserved as recorded; audio is obtained separately from upstream.
 
 ### TVSpeech
 
@@ -33,12 +33,10 @@ The benchmark adds selections, predictions, measurements and score calculations.
 |---|---|---|
 | `VISAI-AI/visai-openspeech-offline-flash-preview` | CC BY-SA 4.0 | [VISAI OpenSpeech model card](https://huggingface.co/VISAI-AI/visai-openspeech-offline-flash-preview) |
 | VISAI speech inference server | Apache-2.0 | [Official source and license](https://github.com/visai-ai/visai-openspeech-inference-server) |
-| `typhoon-ai/typhoon-whisper-large-v3` | MIT in the model card | [Typhoon model card](https://huggingface.co/typhoon-ai/typhoon-whisper-large-v3) |
-| `iapp/OpenThai2.1-ASR-Offline-20261212` | OpenThai Community License 1.1 | [OpenThai model card and license](https://huggingface.co/iapp/OpenThai2.1-ASR-Offline-20261212) |
 
 VISAI attribution: **VISAI OpenSpeech by VISAI AI**. The benchmark uses the released checkpoint unchanged. The model card gives the attribution and share-alike requirements for sharing the model and derived models. This repository does not redistribute model weights or a derived model.
 
-Typhoon's model card also links [OpenTyphoon terms](https://opentyphoon.ai/tac) and its [privacy notice](https://opentyphoon.ai/privacy). Consult the actual distribution and notices when downloading or using any model. The benchmark's MIT license does not replace model or runtime terms.
+Consult the actual model and runtime distributions and their notices when downloading or using them. The benchmark's MIT license does not replace model or runtime terms.
 
 ## Scoring dependencies
 

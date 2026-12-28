@@ -11,7 +11,6 @@ Repo นี้จัดผล benchmark ที่รันเสร็จแล�
 | รายการเสียงที่เลือกต่อโหมด | 3,238 | ไทย 2,591 และอังกฤษ 647 |
 | โหมด VISAI | 3 | Flash, Normal, Performance |
 | ผลรัน / คำทำนาย VISAI ใหม่ | 12 / 9,714 | ทุกโหมดครบทุกชุด ไม่รวม warm-up |
-| ชุดอังกฤษจับคู่ 100 คลิป | อยู่ใน 647 เดิม | คัดจากผลเต็ม ไม่ใช่ inference เพิ่มอีก 300 ครั้ง |
 
 LOTUSDIS เป็นแถวเสียงจากหลายไมค์ บางแถวสัมพันธ์กันผ่านเหตุการณ์และผู้พูด จำนวนรายการไม่ได้หมายถึงจำนวนการประชุมหรือผู้พูดอิสระ
 
@@ -24,7 +23,11 @@ LOTUSDIS เป็นแถวเสียงจากหลายไมค์ �
 | LOTUSDIS | 1,000 / 27,580 | [lotusdis-1000.json](../data/manifests/lotusdis-1000.json) | `45145d7ca2286498a31958b35628ab3c1969f808` |
 | FLEURS อังกฤษ | 647 / 647 | [fleurs-en-us-full.json](../data/manifests/fleurs-en-us-full.json) | `70bb2e84b976b7e960aa89f1c648e09c59f894dd` |
 
-ใช้ seed `20260816` และลำดับเดิมใน manifest พร้อม SHA-256 ของ reference ทุกแถว ชุดอังกฤษ 100 คลิปเป็น prefix ตามลำดับสุ่มเดิมของครบ 647 คลิป [manifest ชุดย่อย](../data/manifests/fleurs-en-us-100.json)
+ใช้ seed `20260816` และลำดับเดิมใน manifest พร้อม SHA-256 ของ reference ทุกแถว ชุดอังกฤษใช้ครบ 647 แถวของ test split และ LOTUSDIS ใช้ 1,000 แถวตามตัวอย่างสุ่มที่ตรึงไว้
+
+ตอนจัดทำ public repo ปรับเฉพาะคำอธิบายในช่อง `note` ของ manifest ภาษาไทยทั้งสามไฟล์ให้ตรงกับขอบเขต VISAI โดยไม่เปลี่ยน indices, reference hashes, seed หรือ dataset revisions ส่วน manifest อังกฤษครบ 647 คลิปคง bytes เดิมไว้ [บันทึกต้นทางและการปรับ metadata](../data/provenance/source-notes.json)
+
+ค่า manifest SHA ใน run identity ของผลต้นฉบับยังเป็น hash ก่อนปรับ `note` การตรวจ repo ใช้บันทึกการเปลี่ยน metadata และ checksum ของไฟล์ที่เผยแพร่ประกอบกัน ไม่อ้างว่า manifest ภาษาไทยทั้งไฟล์ยังเหมือนต้นฉบับทุก byte
 
 ## ผล VISAI ที่รันจริง
 
@@ -36,17 +39,17 @@ Raw results, journals และผล WER ที่คัดมาเก็บ�
 
 ผู้พัฒนาระบุว่า train splits ของ FLEURS และ LOTUSDIS อยู่ในการฝึกโมเดลนี้ แม้รอบนี้ใช้ test split ผลยังสะท้อนโดเมนที่เกี่ยวข้องกับข้อมูลฝึก ไม่ใช่หลักประกันกับเสียงจากโดเมนใหม่ทุกชนิด
 
-## Baseline เก่ามาจากไหน
+## หลักฐานที่ตรวจซ้ำได้
 
-- **Typhoon ภาษาไทย:** ใช้ผลเดิมครบสามชุด ไม่ได้เรียกโมเดลใหม่ การรันเก่าไม่ได้บันทึก immutable model/dataset revisions และ environment ครบทุกส่วน Dataset revisions ที่กู้คืนจาก cache ภายหลังไม่ใช่หลักฐานว่าเคยตรึงไว้ตั้งแต่เริ่มรัน
-- **Typhoon อังกฤษ 647 คลิป:** คัด manifest/raw/WER จาก local benchmark archive ที่มีอยู่จริง ไม่อ้างว่าไฟล์ใน `outputs` เคยถูก track ใน Git commit ค่า SHA-256 ของ raw เต็มตรงกับ `parent_result_sha256` ใน provenance ของผล 100 คลิปที่เผยแพร่ไว้เดิม จึงตรวจ lineage ของชุดเต็มกับ prefix ได้
-- **Typhoon และ OpenThai อังกฤษ 100 คลิป:** คงผลที่เผยแพร่ไว้แล้วตาม manifest เดิม ใช้เทียบเฉพาะชุดจับคู่ 100 คลิป ผล VISAI ชุดนี้เลือก sample objects เดิมจาก 647 คลิป ไม่เรียก inference เพิ่ม
+Raw JSON เก็บ reference, hypothesis, dataset index, duration และ latency ทุกคลิป พร้อม request parameters และผลตอบกลับของ server ส่วน journals เก็บลำดับคำขอและ warm-up ที่ไม่รวมในคะแนนเวลา ไม่มีการตัด request ที่ผิดออกจากผลหลักเงียบ ๆ
 
-แม้ reference, indices และ duration ตรงกัน ผลเก่าไม่มี audio hash รายคลิปครบ จึงไม่พิสูจน์ว่า audio bytes ของ baseline เก่าเหมือนรอบ VISAI ทุก byte การตรวจใหม่ไม่เติมหลักฐานย้อนหลังที่ไม่เคยเก็บไว้
+ผล WER เก็บ token, S/D/I และโปรไฟล์คะแนนครบ การตรวจใน repo นี้คำนวณ CER/WER และเวลาสรุปซ้ำจากข้อความ ตรวจจำนวนแถวกับ manifest และตรวจ word edit distance ด้วย JiWER แยกจาก implementation หลัก
+
+Audio SHA-256 รายคลิปยืนยันว่าไฟล์เสียงที่บันทึกไว้สำหรับทั้งสามโหมดตรงกัน การตรวจ archive โดยไม่ใช้เสียงไม่ได้เป็นการฟังประเมินหรือวิเคราะห์สาเหตุของเสียงที่ถอดผิดใหม่
 
 ## ทำไมบาง metadata ยังมี path ของ workspace เดิม
 
-ไฟล์เดิมบางส่วนมี `source_path`, cache path หรือ command ของเครื่องที่รันจริง เราคง strings เหล่านี้เป็นประวัติต้นทางเพื่อรักษาสำเนาเดิม การตรวจจาก public repo ใช้เส้นทางและ hash ที่ประกาศใน [catalog](../data/catalog.json) ไม่ต้องสร้าง sibling repos หรือโฟลเดอร์ในเครื่องต้นทางตาม path เก่า
+ไฟล์เดิมบางส่วนมี `source_path`, cache path, command หรือ hash ประกอบของเครื่องที่รันจริง เราคง strings เหล่านี้เป็นประวัติต้นทางเพื่อรักษาสำเนาเดิม ผลที่นำเสนอและตรวจคะแนนใน repo นี้ใช้เฉพาะ VISAI ทั้ง 12 ผลการรัน การตรวจจาก public repo ใช้เส้นทางและ hash ที่ประกาศใน [catalog](../data/catalog.json) ไม่ต้องสร้าง sibling repos หรือโฟลเดอร์ในเครื่องต้นทางตาม path เก่า
 
 ## คะแนนผู้พัฒนาเป็นคนละหลักฐาน
 

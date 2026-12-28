@@ -31,7 +31,6 @@ def table(headers, rows):
 def load_runs(catalog):
     records = []
     for selection in catalog['selections']:
-        baseline = {'raw': read(selection['baseline']['raw']), 'wer': read(selection['baseline']['wer'])}
         modes = {}
         for run in selection['runs']:
             raw, wer = read(run['raw']), read(run['wer'])
@@ -44,13 +43,13 @@ def load_runs(catalog):
             modes[run['mode']] = {'raw': raw, 'wer': wer, 'paths': run}
         if set(modes) != {mode for _, mode in MODES}:
             raise ValueError('Expected all three modes')
-        records.append((selection, baseline, modes))
-    if len(records) != 4 or sum(s['count'] for s, _, _ in records) != 3238:
+        records.append((selection, modes))
+    if len(records) != 4 or sum(s['count'] for s, _ in records) != 3238:
         raise ValueError('Expected four selections / 3,238 selected rows')
     return records
 
 
-def render_lotus(selection, baseline, modes):
+def render_lotus(selection, modes):
     raw = modes['flash']['raw']['samples']
     if len(raw) != 1000 or {row['mic'] for row in raw} != {m[0] for m in MICS}:
         raise ValueError('LOTUSDIS selection differs')
@@ -77,9 +76,8 @@ def render_lotus(selection, baseline, modes):
                                      [(n, counts[n], f'{counts[n]/10:.1f}%') for n in (1, 2, 3)]), '',
             f'พบ **{len(speakers)} รหัสผู้พูดที่ไม่ซ้ำกัน** หลังแยก `speaker_id` ด้วย `&` กลุ่มหลายผู้พูดรวม {counts[2]+counts[3]} คลิป สัดส่วนนี้ไม่ใช่เปอร์เซ็นต์เวลาพูดซ้อน และไม่ใช่ผลวัด speaker diarization/DER', '',
             '## WER ตามไมค์', '',
-            table(['ไมค์', 'คลิป', 'Typhoon เดิม', *[name for name, _ in MODES]],
-                  [(f'`{mic}`', baseline['wer']['by_mic'][mic]['samples'],
-                    f"{baseline['wer']['by_mic'][mic]['wer']*100:.3f}%",
+            table(['ไมค์', 'คลิป', *[name for name, _ in MODES]],
+                  [(f'`{mic}`', modes['flash']['wer']['by_mic'][mic]['samples'],
                     *[f"{modes[mode]['wer']['by_mic'][mic]['wer']*100:.3f}%" for _, mode in MODES]) for mic, *_ in MICS]), '',
             '## แยกไมค์พร้อมป้ายผู้พูด', '',
             table(['ไมค์', 'ป้าย', 'คลิป', *[name for name, _ in MODES]],
@@ -103,56 +101,45 @@ def render_lotus(selection, baseline, modes):
 def render():
     catalog = read('data/catalog.json')
     records = load_runs(catalog)
-    main = table(['ชุดทดสอบ', 'คลิป', 'Typhoon เดิม WER ↓', *[f'VISAI {name} WER ↓' for name, _ in MODES]],
-                 [(s['label'], f"{s['count']:,}", f"{b['wer']['summary']['wer']*100:.3f}%",
-                   *[f"{m[mode]['wer']['summary']['wer']*100:.3f}%" for _, mode in MODES]) for s, b, m in records])
+    main = table(['ชุดทดสอบ', 'คลิป', *[f'VISAI {name} WER ↓' for name, _ in MODES]],
+                 [(s['label'], f"{s['count']:,}",
+                   *[f"{m[mode]['wer']['summary']['wer']*100:.3f}%" for _, mode in MODES]) for s, m in records])
     speed = table(['ชุดทดสอบ', *[f'{name} · เท่า realtime ↑' for name, _ in MODES]],
                   [(s['label'], *[f"{m[mode]['raw']['summary']['audio_seconds_per_wall_second']:.2f}×" for _, mode in MODES])
-                   for s, _, m in records])
+                   for s, m in records])
     report = ['# ผล VISAI OpenSpeech Offline 337M', '', main, '',
-              '**4 ชุดเลือก · 3,238 รายการ · 3 โหมด · 12 ผลการรัน · 9,714 คำทำนาย VISAI ใหม่** ไม่รวม warm-up และไม่รวมชุดอังกฤษ 100 คลิปที่คัดจากผลเต็ม Typhoon/OpenThai เป็นผลเก่าที่นำมาอ้างอิง ไม่ได้รันเพิ่มตอนสร้าง repo', '',
-              'WER คำนวณจากข้อความจริงด้วย profile เดียวกับ baseline ภายในภาษา ไม่ได้แปลงจาก CER เปอร์เซ็นต์ และไม่ตีความ `100 − WER` เป็นอัตราประโยคที่ถูกทั้งหมด [สูตรและตัวอย่าง](metrics-and-methodology.md)', '',
+              '**4 ชุดเลือก · 3,238 รายการ · 3 โหมด · 12 ผลการรัน · 9,714 คำทำนาย VISAI** ไม่รวม warm-up ใช้ checkpoint เดียวและกติกาคะแนนที่ตรึงไว้ ไม่มีการรันเพิ่มหรือแก้คำทำนายตอนปรับเอกสาร', '',
+              'WER คำนวณจากข้อความจริงด้วย profile เดียวกันระหว่างโหมดภายในภาษา ไม่ได้แปลงจาก CER เปอร์เซ็นต์ และไม่ตีความ `100 − WER` เป็นอัตราประโยคที่ถูกทั้งหมด [สูตรและตัวอย่าง](metrics-and-methodology.md)', '',
               '## Normalized CER', '',
-              table(['ชุด', 'Typhoon เดิม', *[name for name, _ in MODES]],
-                    [(s['label'], f"{b['raw']['summary']['normalized_cer']*100:.3f}%",
-                      *[f"{m[mode]['raw']['summary']['normalized_cer']*100:.3f}%" for _, mode in MODES]) for s, b, m in records]), '',
-              'CER กับ WER อาจจัดอันดับต่างกัน เช่น FLEURS ไทยของ Performance มี WER ต่ำกว่า Typhoon แต่ CER สูงกว่า คะแนนที่ต่ำกว่าจึงต้องระบุ metric เสมอ', '',
-              '## อังกฤษ 100 คลิปที่ตรงกัน', '',
-              'OpenThai เดิมมีเพียง 100 คลิป จึงเทียบกับ VISAI/Typhoon เฉพาะ 100 คลิปที่ตรงกันในตารางนี้ ไม่เทียบตรงกับผลอังกฤษครบ 647 คลิปด้านบน และไม่มีการเรียก VISAI ใหม่เพิ่มอีก 300 ครั้ง', '']
-    pair = catalog['paired100']
-    pair_rows = [(entry['label'], 100, f"{read(entry['wer'])['summary']['wer']*100:.3f}%",
-                  f"{read(entry['raw'])['summary']['normalized_cer']*100:.3f}%") for entry in pair['baselines']]
-    for run in pair['runs']:
-        name = next(n for n, mode in MODES if mode == run['mode'])
-        pair_rows.append((f'VISAI {name}', 100, f"{read(run['wer'])['summary']['wer']*100:.3f}%",
-                          f"{read(run['raw'])['summary']['normalized_cer']*100:.3f}%"))
-    report += [table(['โมเดล/โหมด', 'คลิป', 'WER ↓', 'Normalized CER ↓'], pair_rows), '',
-               'Normal ต่างจาก Performance/OpenThai เพียง 2 word edits ใน 100 คลิปนี้ ไม่ได้รายงานว่าความต่างมีนัยสำคัญ และอันดับในชุดย่อยอาจต่างจากครบ 647 คลิป', '',
+              table(['ชุด', *[name for name, _ in MODES]],
+                    [(s['label'],
+                      *[f"{m[mode]['raw']['summary']['normalized_cer']*100:.3f}%" for _, mode in MODES]) for s, m in records]), '',
+              'CER กับ WER อาจจัดอันดับต่างกัน เช่น FLEURS อังกฤษของ Normal มี WER 11.617% ต่ำกว่า Flash 12.002% แต่ CER 7.362% สูงกว่า Flash 7.158% คะแนนที่ต่ำกว่าจึงต้องระบุ metric เสมอ', '']
+    report += [
                '## ความเร็ว VISAI ที่สังเกตได้', '', speed, '',
                table(['ชุด', 'โหมด', 'RTF ↓', 'Median/คลิป (s)', 'p95/คลิป (s)'],
                      [(s['label'], name, f"{m[mode]['raw']['summary']['real_time_factor']:.4f}",
                        f"{m[mode]['raw']['summary']['latency_p50_seconds']:.3f}", f"{m[mode]['raw']['summary']['latency_p95_seconds']:.3f}")
-                      for s, _, m in records for name, mode in MODES]), '',
+                      for s, m in records for name, mode in MODES]), '',
                'RTF = ผลรวมเวลาคำขอ / ผลรวมความยาวเสียง วัด HTTP ทีละคลิปหลัง warm-up สองคำขอต่อชุด/โหมด ไม่รวมโหลดโมเดล ดาวน์โหลดข้อมูล preflight หรือ scoring เครื่อง GB10 มีโหลดร่วมและใช้ shared full encoder จึงไม่ใช่ concurrent throughput, cold start, streaming latency หรือ SLA [หลักฐานเวลาและ log](speed-and-logs.md)', '',
                '## S / D / I', '',
                table(['ชุด', 'โหมด', 'คำ reference', 'แทน S', 'ขาด D', 'เพิ่ม I'],
                      [(s['label'], name, *[f"{m[mode]['wer']['summary'][key]:,}" for key in
                                           ('reference_words', 'substitutions', 'deletions', 'insertions')])
-                      for s, _, m in records for name, mode in MODES]), '',
+                      for s, m in records for name, mode in MODES]), '',
                '## คำทำนายที่ไม่ตัดออกจากคะแนน', '',
                table(['ชุด', 'โหมด', 'คำทำนายว่าง (คลิป)', 'WER >100% (คลิป)'],
                      [(s['label'], name, sum(not row['hypothesis'].strip() for row in m[mode]['raw']['samples']),
                        sum(row['wer'] is not None and row['wer'] > 1 for row in m[mode]['wer']['samples']))
-                      for s, _, m in records for name, mode in MODES]), '',
+                      for s, m in records for name, mode in MODES]), '',
                'ทั้งหมดเป็นผลจาก request ที่สำเร็จ จำนวนคำทำนายว่างไม่ใช่จำนวน request ล้มเหลว ค่า WER เกิน 100% เพียงอย่างเดียวยังไม่พิสูจน์ว่าถอดซ้ำ [ตัวอย่างและข้อท้าทาย](challenges.md)', '',
                '## หลักฐานรายชุด', '',
                'ไฟล์ raw/derived ที่คัดมาเก็บ bytes เดิม รวม path ของเครื่องต้นทางใน metadata ใช้ catalog สำหรับเส้นทาง public ปัจจุบัน ไม่ต้องสร้างโฟลเดอร์ชื่อเดียวกับเครื่องต้นทาง [ที่มาและขอบเขต](data-provenance.md)', '']
-    for s, baseline, modes in records:
-        report += [f'### {s["label"]}', '', f'- [Manifest](../{s["manifest"]})',
-                   f'- [Typhoon เดิม · raw](../{s["baseline"]["raw"]}) · [WER/token](../{s["baseline"]["wer"]})']
+    for s, modes in records:
+        report += [f'### {s["label"]}', '', f'- [Manifest](../{s["manifest"]})']
         report += [f'- [VISAI {name} · raw](../{modes[mode]["paths"]["raw"]}) · [WER/token](../{modes[mode]["paths"]["wer"]}) · [journal](../{modes[mode]["paths"]["journal"]})' for name, mode in MODES]
         report += ['']
-    report += ['- [ชุดอังกฤษ 100 คลิป](../data/catalog.json) · [สรุปที่ตรวจแล้ว](../data/summary.json)',
+    report += ['- [ดัชนีชุดทดสอบ](../data/catalog.json) · [สรุปที่ตรวจแล้ว](../data/summary.json)',
                '- [Hashes ของข้อมูล](../data/ARTIFACTS.sha256) · [ที่มาของสำเนา](../data/provenance/copied-artifacts.json)', '',
                '[วิธีตรวจซ้ำโดยไม่ใช้ GPU และทดลองใหม่](reproduce.md) · [LOTUSDIS แยกไมค์/ผู้พูด](lotusdis-breakdown.md)', '']
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')

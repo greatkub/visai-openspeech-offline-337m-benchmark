@@ -16,7 +16,7 @@ make verify PYTHON=.venv/bin/python
 
 การตรวจใช้ข้อมูลใน repo นี้ ไม่ต้องมี workspace ต้นทางหรือ sibling repos ตรวจ hash, manifest, reference/order/duration, audio hash ข้ามโหมด, metadata, journals, CER/WER, token/S/D/I และ edit distance ด้วย JiWER รวมถึงตารางที่สร้างจาก JSON
 
-โปรแกรมไม่โหลดเสียงเพื่ออ้างว่าได้พิสูจน์ audio bytes ของ baseline เก่าย้อนหลัง สิ่งที่ยืนยันได้จาก archive และข้อจำกัดระบุไว้ใน [provenance](data-provenance.md)
+การตรวจ archive ใช้ข้อความและ audio hashes ที่เก็บไว้โดยไม่โหลดเสียงซ้ำ สิ่งที่ยืนยันได้จากไฟล์ที่เผยแพร่และข้อจำกัดระบุไว้ใน [provenance](data-provenance.md)
 
 ## สร้างตารางซ้ำ
 

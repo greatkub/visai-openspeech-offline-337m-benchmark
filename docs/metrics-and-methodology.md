@@ -43,7 +43,7 @@
 
 ## ทำไมสอง metric จัดอันดับต่างกันได้
 
-ตัวอย่างจริง FLEURS ไทย: VISAI Performance มี WER **15.666%** ต่ำกว่า Typhoon เดิม **16.620%** แต่ normalized CER **9.486%** สูงกว่า Typhoon **9.201%** เพราะสอง metric นับการแก้คนละหน่วย จึงไม่ควรเลือกอันที่ตัวเลขต่ำกว่าแล้วเรียกว่าเป็น accuracy เดียวกัน
+ตัวอย่างจริง FLEURS อังกฤษครบ 647 คลิป: Normal มี WER **11.617%** ต่ำกว่า Flash **12.002%** แต่ normalized CER **7.362%** สูงกว่า Flash **7.158%** เพราะสอง metric นับการแก้คนละหน่วย จึงไม่ควรเลือกอันที่ตัวเลขต่ำกว่าแล้วเรียกว่าเป็น accuracy เดียวกัน
 
 ถ้างานต้องการนับตัวเลขกับคำอ่านเป็นความหมายเดียวกัน ควรกำหนดโปรไฟล์ใหม่ก่อนทดสอบและรายงานแยกจากโปรไฟล์เดิม การลดเปอร์เซ็นต์จากกติกาใหม่ไม่ได้แปลว่าคำทำนายของโมเดลดีขึ้น
 
@@ -51,7 +51,7 @@
 
 ทุกโหมดส่งเสียงเดิมครบแต่ละคลิป Flash ใช้ CTC greedy; Normal ใช้ attention greedy; Performance ใช้ attention beam 4 Decoder ส่ง `lang=th` หรือ `lang=en` ตามชุด พร้อม `itn=false`, `pnc=false` ทุกโหมดใช้ `timestamps=none` และไม่ใช้ word boost หรือ reference ช่วยทำนาย
 
-โมเดล revision และ server commit ตรึงไว้ ผลทั้งสามโหมดได้รับ audio bytes เดียวกันตาม SHA-256 ส่วนเสียงของ baseline เก่าไม่มี hash รายคลิปครบ จึงไม่อ้าง byte identity ย้อนหลังจากการตรงกันของ reference/indices/duration เพียงอย่างเดียว [ที่มาและข้อจำกัด](data-provenance.md)
+โมเดล revision และ server commit ตรึงไว้ ผลทั้งสามโหมดได้รับ audio bytes เดียวกันตาม SHA-256 พร้อมตรวจ reference, indices และ duration ตาม manifest เดียวกัน [ที่มาและข้อจำกัด](data-provenance.md)
 
 ## ความเร็วเป็นอีก metric หนึ่ง
 

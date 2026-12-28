@@ -1,26 +1,12 @@
-#!/usr/bin/env python3
-"""Archived WER scoring library; use benchmark/score_run.py for new-run CLI scoring."""
+"""VISAI WER scoring library; use benchmark/score_run.py for new-run CLI scoring."""
 from __future__ import annotations
 
-import argparse
 import hashlib
-import json
-import math
-import random
 from collections import defaultdict
-from pathlib import Path
 from typing import Any
 
-from scoring import NORMALIZATION, percentile, positive_number
-from word_scoring import WordTokenizer, aggregate_word_counts, align_words, make_tokenizer, profile_sha256
-
-ROOT = Path(__file__).resolve().parents[1]
-MODEL_SLUGS = {
-    "typhoon-ai/typhoon-whisper-large-v3": "typhoon-whisper-large-v3",
-}
-DEFAULT_INPUTS = [ROOT / "data/results" / dataset / "typhoon-whisper-large-v3.json"
-                  for dataset in ("fleurs-th", "tvspeech", "lotusdis-1000")]
-
+from scoring import NORMALIZATION, positive_number
+from word_scoring import WordTokenizer, aggregate_word_counts, align_words, profile_sha256
 
 def effective_language(summary: dict[str, Any]) -> str:
     dataset, config = summary.get("dataset"), summary.get("dataset_config")
@@ -34,9 +20,8 @@ def effective_language(summary: dict[str, Any]) -> str:
         raise ValueError("Explicit source language conflicts with its dataset/config")
     return language
 
-
 def validate_source(payload: dict[str, Any], language: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Same complete-run safeguards as compare.py, without recomputing CER."""
+    """Reject incomplete input runs before scoring word errors."""
     if not isinstance(payload, dict):
         raise ValueError("Source must be a JSON object")
     summary, rows = payload.get("summary"), payload.get("samples")
@@ -67,7 +52,6 @@ def validate_source(payload: dict[str, Any], language: str) -> tuple[dict[str, A
     if len(set(indices)) != len(indices):
         raise ValueError("Duplicate dataset indices are rejected")
     return summary, rows
-
 
 def score_payload(payload: dict[str, Any], tokenizer: WordTokenizer,
                   *, source_path: str = "", source_sha256: str = "") -> dict[str, Any]:
@@ -106,160 +90,5 @@ def score_payload(payload: dict[str, Any], tokenizer: WordTokenizer,
     return output
 
 
-def compare_wer(candidate: dict[str, Any], baseline: dict[str, Any],
-                *, bootstrap_iterations: int = 10_000, seed: int = 20260816) -> dict[str, Any]:
-    if type(bootstrap_iterations) is not int or bootstrap_iterations < 1:
-        raise ValueError("bootstrap_iterations must be a positive integer")
-    for key in ("dataset", "dataset_config", "dataset_split", "dataset_revision", "seed", "language"):
-        if candidate["summary"].get(key) != baseline["summary"].get(key):
-            raise ValueError(f"Paired WER sources differ in {key}")
-    if candidate["scoring_profile"] != baseline["scoring_profile"] or candidate["scoring_profile_sha256"] != baseline["scoring_profile_sha256"]:
-        raise ValueError("Paired WER requires exactly the same tokenizer/normalizer profile")
-    candidate_rows, baseline_rows = candidate["samples"], baseline["samples"]
-    indices = [row["dataset_index"] for row in candidate_rows]
-    if indices != [row["dataset_index"] for row in baseline_rows] or len(set(indices)) != len(indices):
-        raise ValueError("Paired WER requires exactly the same unique indices and ordering")
-    if not indices:
-        raise ValueError("Paired WER requires nonempty samples")
-    paired = []
-    wins = ties = losses = 0
-    for left, right in zip(candidate_rows, baseline_rows):
-        if left["reference_sha256"] != right["reference_sha256"] or left["reference_tokens"] != right["reference_tokens"]:
-            raise ValueError(f"Reference mismatch at dataset index {left['dataset_index']}")
-        if not math.isclose(left["duration_seconds"], right["duration_seconds"], rel_tol=1e-12, abs_tol=1e-12):
-            raise ValueError("Paired audio durations differ")
-        for key in ("mic", "speaker_id"):
-            if left.get(key) != right.get(key):
-                raise ValueError(f"Paired subgroup metadata differ: {key}")
-        for row in (left, right):
-            expected = align_words(row["reference_tokens"], row["hypothesis_tokens"])
-            if any(row.get(key) != value for key, value in expected.items()):
-                raise ValueError("Derived word counts do not match token alignment")
-        n = left["reference_words"]
-        paired.append((left["dataset_index"], n, left["errors"], right["errors"]))
-        wins += left["errors"] < right["errors"]
-        ties += left["errors"] == right["errors"]
-        losses += left["errors"] > right["errors"]
-    left_total, right_total = aggregate_word_counts(candidate_rows), aggregate_word_counts(baseline_rows)
-    left_wer, right_wer = left_total["wer"], right_total["wer"]
-    delta = right_wer - left_wer if left_wer is not None and right_wer is not None else None
-    paired.sort()
-    rng = random.Random(seed)
-    deltas = []
-    undefined = 0
-    for _ in range(bootstrap_iterations):
-        draw = rng.choices(paired, k=len(paired))
-        denominator = sum(n for _, n, _, _ in draw)
-        if denominator:
-            deltas.append(sum(b - c for _, n, c, b in draw) / denominator)
-        else:
-            undefined += 1
-    # Do not silently drop undefined bootstrap draws or empty-reference clips.
-    ci = [percentile(deltas, 0.025), percentile(deltas, 0.975)] if not undefined else None
-    return {
-        "schema_version": 1, "artifact_type": "paired-word-error-comparison",
-        "dataset": candidate["summary"]["dataset"], "dataset_config": candidate["summary"].get("dataset_config"),
-        "dataset_split": candidate["summary"]["dataset_split"], "language": candidate["summary"]["language"],
-        "candidate": candidate["summary"]["model"], "baseline": baseline["summary"]["model"],
-        "candidate_source_sha256": candidate["source_sha256"], "baseline_source_sha256": baseline["source_sha256"],
-        "paired_samples": len(paired), "reference_words": left_total["reference_words"],
-        "candidate_wer": left_wer, "baseline_wer": right_wer,
-        "wer_absolute_reduction": delta,
-        "wer_relative_reduction": delta / right_wer if delta is not None and right_wer else None,
-        "wer_reduction_bootstrap_95_ci": ci,
-        "candidate_wins": wins, "ties": ties, "candidate_losses": losses,
-        "bootstrap_iterations": bootstrap_iterations, "bootstrap_seed": seed,
-        "bootstrap_unit": "paired utterance; not speaker/session-cluster bootstrap",
-        "bootstrap_undefined_draws": undefined,
-        "bootstrap_empty_reference_policy": "If any resample has zero reference words, the CI is null; no clips/draws are silently excluded",
-        "scoring_profile": candidate["scoring_profile"], "scoring_profile_sha256": candidate["scoring_profile_sha256"],
-    }
-
-
-def artifact_name(summary: dict[str, Any]) -> str:
-    dataset = summary["dataset"]
-    if dataset == "google/fleurs":
-        if summary.get("dataset_config") != "th_th":
-            raise ValueError("This archive exports only the Thai FLEURS configuration")
-        dataset_key = "fleurs-th"
-    elif dataset == "typhoon-ai/TVSpeech":
-        dataset_key = "tvspeech"
-    elif dataset == "nectec/LOTUSDIS":
-        dataset_key = "lotusdis-1000"
-    else:
-        raise ValueError("Unsupported dataset")
-    model = MODEL_SLUGS.get(summary["model"])
-    if model is None:
-        raise ValueError("Exporter requires the declared Typhoon model ID")
-    return f"{dataset_key}-{model}.json"
-
-
-def generate_artifacts(inputs: list[Path], tokenizer: WordTokenizer,
-                       *, bootstrap_iterations: int = 10_000, seed: int = 20260816) -> dict[str, Any]:
-    outputs: dict[str, Any] = {}
-    result_index = []
-    for path in inputs:
-        content = path.read_bytes()
-        try:
-            source_path = str(path.resolve().relative_to(ROOT))
-        except ValueError:
-            source_path = str(path.resolve())
-        result = score_payload(json.loads(content), tokenizer, source_path=source_path,
-                               source_sha256=hashlib.sha256(content).hexdigest())
-        summary = result["summary"]
-        name = artifact_name(summary)
-        if name in outputs:
-            raise ValueError(f"Duplicate source for output {name}")
-        outputs[name] = result
-        result_index.append({"file": name, "source_path": source_path, "source_sha256": result["source_sha256"], **summary})
-    comparison_index = []
-    outputs["summary.json"] = {
-        "schema_version": 1, "artifact_type": "word-error-rescore-index",
-        "scoring_profile": tokenizer.metadata, "scoring_profile_sha256": profile_sha256(tokenizer),
-        "results": result_index, "comparisons": comparison_index,
-        "note": "Derived from saved text. No new inference, CER-to-WER conversion, or invented baseline.",
-    }
-    return outputs
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, nargs="+", help="Default: three archived Typhoon Thai result files")
-    parser.add_argument("--language", choices=("th",), default="th")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data/derived/wer-typhoon-thai")
-    parser.add_argument("--bootstrap-iterations", type=int, default=10_000)
-    parser.add_argument("--seed", type=int, default=20260816)
-    parser.add_argument("--overwrite", action="store_true")
-    parser.add_argument("--check", action="store_true", help="Recompute existing outputs and write nothing")
-    args = parser.parse_args()
-    inputs = args.input or DEFAULT_INPUTS
-    forbidden = [ROOT / "data/results", ROOT / "data/manifests"]
-    if any(args.output_dir.resolve().is_relative_to(path.resolve()) for path in forbidden):
-        parser.error("Write derived WER outside raw data/results and data/manifests")
-    try:
-        tokenizer = make_tokenizer(args.language)
-        outputs = generate_artifacts(inputs, tokenizer, bootstrap_iterations=args.bootstrap_iterations, seed=args.seed)
-        encoded = {name: json.dumps(value, ensure_ascii=False, indent=2) + "\n" for name, value in outputs.items()}
-        targets = [args.output_dir / name for name in encoded]
-        if any(target.resolve() in {source.resolve() for source in inputs} for target in targets):
-            raise ValueError("A derived output cannot replace a source input")
-        if args.check:
-            for name, text in encoded.items():
-                if (args.output_dir / name).read_text(encoding="utf-8") != text:
-                    raise ValueError(f"Derived WER output differs: {name}")
-            print(f"Verified {len(encoded)} derived WER artifacts against source text")
-        else:
-            if not args.overwrite and any(target.exists() for target in targets):
-                raise ValueError("Derived output exists; use a new directory, --check, or --overwrite")
-            args.output_dir.mkdir(parents=True, exist_ok=True)
-            for name, text in encoded.items():
-                (args.output_dir / name).write_text(text, encoding="utf-8")
-            print(f"Wrote {len(encoded)} derived WER artifacts to {args.output_dir}")
-        for comparison in outputs["summary.json"]["comparisons"]:
-            print(json.dumps(comparison, ensure_ascii=False))
-    except (ValueError, OSError, KeyError, TypeError) as error:
-        raise SystemExit(str(error)) from error
-
-
 if __name__ == "__main__":
-    raise SystemExit("This module preserves the archived scoring functions. Use benchmark/score_run.py for new runs, or scripts/verify_data.py to verify this archive.")
+    raise SystemExit("Use benchmark/score_run.py to score a new VISAI run, or scripts/verify_data.py to verify this archive.")

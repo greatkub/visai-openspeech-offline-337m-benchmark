@@ -1,34 +1,28 @@
 {
-  "full647_lineage": "The published 100-row Typhoon selection has parent_result_sha256 equal to the full647 raw hash, and its sample objects equal the first100 unchanged full sample objects.",
-  "full647_typhoon_raw_sha256": "29e540140b7689ddb59fbc6f6a90730e51a25fff4f7389fa638dc905365b4e58",
-  "full647_typhoon_source_kind": "Authorized local outputs archive, not asserted to be tracked in a Git commit.",
-  "historical_audio_limit": "Current VISAI input bytes are hashed and equal across modes. Matching historical references/indices/durations does not establish historical audio byte identity when old per-clip hashes were not saved.",
-  "published_historical_sources": [
-    {
-      "commit": "3bad9c4972e11d3f553282cf833b7a26d781d92a",
-      "repository": "https://github.com/greatkub/typhoon-whisper-large-v3-thai-benchmark",
-      "scope": "Thai manifests, Typhoon raw and derived WER"
-    },
-    {
-      "commit": "864d98b7b01e6c8e3ee77ba6ef3bc2552eeac351",
-      "repository": "https://github.com/greatkub/openthai-2.1-asr-offline-vs-typhoon-whisper-large-v3-benchmark",
-      "scope": "Published 100-row English manifests and Typhoon/OpenThai artifacts"
-    }
-  ],
+  "audio_policy": "VISAI input audio hashes are retained and equal across the three modes. Dataset audio and model weights are not redistributed.",
+  "execution_metadata": "Opaque legacy source digests and original machine paths in execution metadata are retained as technical provenance. No external model data is needed to validate the selected VISAI evaluation.",
+  "inference_source": {
+    "commit": "0e972c61dd02bb498faddd049de19e304f999ffe",
+    "repository": "https://github.com/visai-ai/visai-openspeech-inference-server"
+  },
+  "manifest_publication": "Only three descriptive note fields were edited to remove a legacy benchmark annotation. Indices, references, seed, revision, order and all other fields are unchanged. The copied-artifact records give original/current manifest digests and non-note payload hashes; raw execution identities retain the original manifest digest.",
+  "model": {
+    "id": "VISAI-AI/visai-openspeech-offline-flash-preview",
+    "revision": "3305a4c99d3a6d33aa0a28a1faa88b3fd78959f5",
+    "source": "https://huggingface.co/VISAI-AI/visai-openspeech-offline-flash-preview"
+  },
+  "schema_version": 2,
   "scope": {
     "languages": [
       "th",
       "en"
     ],
-    "new_visai_predictions": 9714,
-    "new_visai_runs": 12,
-    "paired100_additional_inference": false,
-    "paired100_derived_visai_rows": 300,
     "selected_rows_per_mode": 3238,
     "selections": 4,
-    "sources": 3,
-    "visai_modes": 3
+    "source_datasets": 3,
+    "visai_modes": 3,
+    "visai_predictions": 9714,
+    "visai_runs": 12
   },
-  "source_snapshot_epochs": "Thai source-snapshot.json is the pre-launch record, including then-current scoring/report code. The 11 inference/runtime files stayed fixed. Postprocessing-source-snapshot.json records the later finalized scorer and renderer, copied under original-code. These are distinct historical epochs, not evidence that inference inputs changed.",
-  "visai_source_kind": "Completed local benchmark runs created at user request on 2026-12-28; first published through this repository. No preceding Git commit is asserted for the local experiment folders."
+  "source_kind": "Completed local VISAI evaluations run at user request on 2026-12-28. No earlier Git commit is asserted for the local experiment archive."
 }
